@@ -39,3 +39,29 @@ window.fecharAlertaRadar = fecharAlertaRadar;
 window.atualizarRadarManual = function() {
   if (posicaoAtual) verificarProximidadePontos(posicaoAtual, ocorrenciasCache, true);
 };
+// =========================================================================
+// 1. AUTENTICAÇÃO E NOME DO OPERADOR LOGADO
+// =========================================================================
+function obterNomeFormatado(user) {
+  if (user.displayName) return user.displayName;
+  const prefixo = user.email.split("@")[0];
+  return prefixo
+    .replace(/[._-]/g, " ")
+    .replace(/\b\w/g, letra => letra.toUpperCase());
+}
+
+window.fazerLogin = async function() {
+  const email = document.getElementById("inputEmail").value.trim();
+  const senha = document.getElementById("inputSenha").value;
+  const erroBox = document.getElementById("erroLogin");
+  const btn = document.getElementById("btnEntrar");
+
+  if (!email || !senha) {
+    erroBox.innerText = "Preencha o e-mail e a senha.";
+    erroBox.style.display = "block";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Verificando...";
+  erroBox.style.display = "none";
