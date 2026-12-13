@@ -91,6 +91,31 @@ export function atualizarTrilhaNoMapa(lat, lon, adicionarNaLinha, nomeOperador, 
   });
 }
 
+// --- RADAR DE PROXIMIDADE (10 KM) E ALERTA SONORO (20M) ---
+
+export function ativarSomRadar() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  somAtivado = true;
+  document.getElementById("btnAtivarSom").innerText = "Bipe Ativo (20m)";
+  document.getElementById("btnAtivarSom").style.background = "#198754";
+  tocarBipe("CORRIGIDO");
+}
+
+function tocarBipe(status) {
+  if (!somAtivado || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = "sine";
+  osc.frequency.value = status === "CORRIGIDO" ? 880 : 440;
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  osc.start();
+  osc.stop(audioCtx.currentTime + (status === "CORRIGIDO" ? 0.25 : 0.6));
+}
 
 
 
