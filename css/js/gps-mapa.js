@@ -117,5 +117,46 @@ function tocarBipe(status) {
   osc.stop(audioCtx.currentTime + (status === "CORRIGIDO" ? 0.25 : 0.6));
 }
 
+export function fecharAlertaRadar() {
+  document.getElementById("alertaProximidade").style.display = "none";
+}
+
+export function verificarProximidadePontos(posAtual, ocorrencias, forcarAtualizacaoLista = false) {
+  const resumoBox = document.getElementById("resumoRadar");
+  const listaBox = document.getElementById("listaRadarProximidade");
+
+  if (!ocorrencias || ocorrencias.length === 0) {
+    resumoBox.innerText = "Nenhuma ocorrência cadastrada no banco.";
+    listaBox.innerHTML = "";
+    return;
+  }
+
+  const raioMaximo = Number(document.getElementById("alcanceRadar").value) || 10000;
+
+  const pontosNoRaio = ocorrencias
+    .map(item => ({
+      ...item,
+      distanciaAtual: calcularDistancia(posAtual.lat, posAtual.lon, item.lat, item.lon)
+    }))
+
+.filter(item => item.distanciaAtual <= raioMaximo)
+    .sort((a, b) => a.distanciaAtual - b.distanciaAtual);
+
+  for (const item of pontosNoRaio) {
+    if (item.distanciaAtual <= RAIO_BIPE_IMEDIATO) {
+      if (!pontosJaAlertados.has(item.id)) {
+        pontosJaAlertados.add(item.id);
+        exibirAlertaProximidade(item, Math.round(item.distanciaAtual));
+      }
+    } else if (item.distanciaAtual > RAIO_BIPE_IMEDIATO + 15) {
+      pontosJaAlertados.delete(item.id);
+    }
+  }
+
+  const agora = Date.now();
+  if (!forcarAtualizacaoLista && (agora - ultimaAtualizacaoVisualRadar < INTERVALO_REDESENHO_RADAR_MS)) {
+    return;
+  }
+}
 
 
