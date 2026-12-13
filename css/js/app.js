@@ -181,3 +181,42 @@ window.mostrarPreviaDescricao = function() {
     previa.style.display = "none";
   }
 };
+// =========================================================================
+// 3. CONTROLE DE PERCURSO GPS
+// =========================================================================
+window.iniciarOuRetomar = function() {
+  if (!("geolocation" in navigator)) return alert("GPS não suportado.");
+
+  if (!pausado) {
+    distanciaTotalMetros = 0;
+    segundosDecorridos = 0;
+    inicioTimestamp = Date.now();
+    limparTrilhaMapa();
+
+    timerInterval = setInterval(() => {
+      segundosDecorridos = Math.floor((Date.now() - inicioTimestamp) / 1000);
+      document.getElementById("tempoDisplay").innerText = formatarTempo(segundosDecorridos);
+    }, 1000);
+  }
+  ultimoPonto = null;
+  pausado = false;
+ document.getElementById("status").innerText = "Rastreando...";
+  document.getElementById("btnIniciar").disabled = true;
+  document.getElementById("btnIniciar").innerText = "Iniciar";
+  document.getElementById("btnPausar").disabled = false;
+  document.getElementById("btnFinalizar").disabled = false;
+
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      if (accuracy > 35 && ultimoPonto !== null) return;
+
+      posicaoAtual = { lat: latitude, lon: longitude };
+      document.getElementById("coordAtual").innerText = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+
+      verificarProximidadePontos(posicaoAtual, ocorrenciasCache);
+
+      if (ultimoPonto === null) {
+        ultimoPonto = posicaoAtual;
+        atualizarTrilhaNoMapa(latitude, longitude, true, nomeUsuarioAtual, ocorrenciasCache);
+      }
