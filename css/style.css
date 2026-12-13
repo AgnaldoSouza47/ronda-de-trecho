@@ -21,3 +21,11 @@ body{
   font-weight: bold;
   margin-top: 10px;
 }
+.barra-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #444;
+  margin-bottom: 10px;
+}
