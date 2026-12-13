@@ -19,6 +19,33 @@
     <p id="erroLogin" class="erro-login" style="display: none;"></p>
   </div>
 
+  <!-- CONTEÚDO PRINCIPAL DO APP -->
+ 
+ <div id="appPrincipal" style="display: none;">
+    <div class="barra-topo">
+      <span>Operador: <strong id="usuarioLogadoNome">-</strong></span>
+      <button class="btn-sair" onclick="fazerLogout()">Sair</button>
+    </div>
+
+    <div class="tabs">
+      <button id="tabCampo" class="tab-btn ativa" onclick="trocarAba('campo')">Percurso e Marcações</button>
+      <button id="tabCatalogo" class="tab-btn" onclick="trocarAba('catalogo')">Meus Códigos (Catálogo)</button>
+    </div>
+   <!-- =================================================================== -->
+    <!-- **ABA 1: PERCURSO, MAPA DA TRILHA, RADAR 10KM E MARCAÇÃO EM CAMPO**     -->
+    <!-- =================================================================== -->
+    <div id="secaoCampo">
+
+      <!-- **BANNER DE ALERTA IMEDIATO (20 METROS)** -->
+ 
+  <div id="alertaProximidade" class="alerta-radar" style="display: none;">
+        <div class="alerta-radar-topo">
+          <strong id="alertaTitulo">PONTO PRÓXIMO DETECTADO</strong>
+          <button class="btn-fechar-alerta" onclick="fecharAlertaRadar()">X</button>
+        </div>
+        <div id="alertaMensagem" class="alerta-radar-corpo"></div>
+      </div>
+
 
 
 
