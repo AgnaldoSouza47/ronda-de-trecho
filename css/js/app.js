@@ -310,47 +310,131 @@ criadoEm: serverTimestamp(),
 corrigidoEm: null,
 corrigidoPor: null
 });
-document.getElementById("obsLocal").value = "";
-alert(Ocorrência "${itemCat.codigo}" registrada por ${nomeUsuarioAtual}!);
-} catch (e) {
-alert("Erro ao salvar: " + e.message);
-}
+
+ document.getElementById("obsLocal").value = "";
+    alert('Ocorrência "' + itemCat.codigo + '" registrada por ' + nomeUsuarioAtual + '!');
+  } catch (e) {
+    alert("Erro ao salvar: " + e.message);
+  }
 };
+
 window.marcarComoCorrigido = async function(idDocumento, codigo) {
-if (!confirm(Confirmar que ${nomeUsuarioAtual} concluiu a atuação para "${codigo}"?)) return;
-await updateDoc(doc(db, "ocorrencias_gps", idDocumento), {
-status: "CORRIGIDO",
-corrigidoEm: new Date().toLocaleString("pt-BR"),
-corrigidoPor: nomeUsuarioAtual
-});
+  if (!confirm('Confirmar que ' + nomeUsuarioAtual + ' concluiu a atuação para "' + codigo + '"?')) return;
+
+  await updateDoc(doc(db, "ocorrencias_gps", idDocumento), {
+    status: "CORRIGIDO",
+    corrigidoEm: new Date().toLocaleString("pt-BR"),
+    corrigidoPor: nomeUsuarioAtual
+  });
 };
+
 window.renderizarListaSinais = function() {
-const filtro = document.getElementById("filtroStatus").value;
-const busca = document.getElementById("buscaCodigo").value.trim().toUpperCase();
-const container = document.getElementById("listaSinais");
-const filtrados = ocorrenciasCache.filter(item => {
-const bateStatus = filtro === "TODOS" || item.status === filtro;
-const bateBusca = !busca || item.codigo.includes(busca) || item.descricaoAcao.toUpperCase().includes(busca);
-return bateStatus && bateBusca;
-});
-if (filtrados.length === 0) {
-container.innerHTML = "Nenhuma ocorrência encontrada.";
-return;
-}
-container.innerHTML = filtrados.map(item => {
-const isCorrigido = item.status === "CORRIGIDO";
-const linkGoogleMaps = https://google.com{item.lat},${item.lon};
-return `
+  const filtro = document.getElementById("filtroStatus").value;
+  const busca = document.getElementById("buscaCodigo").value.trim().toUpperCase();
+  const container = document.getElementById("listaSinais");
 
-${item.codigo}
-${item.status}
-Atuação necessária: ${item.descricaoAcao}
-Coordenadas: ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)} (${item.distanciaNoMomento})
-${item.observacaoLocal ? <div><strong>Referência:</strong> ${item.observacaoLocal}</div> : ''}
-Registrado por: ${item.registradoPor || '-'} em ${item.dataRegistro || '-'}
-${isCorrigido ? <div style="color:#28a745; margin-top:4px;"><strong>Corrigido por:</strong> ${item.corrigidoPor || 'Equipe'} em ${item.corrigidoEm}</div> : ''}
-Abrir Rota no GPS
-${!isCorrigido ? <button class="btn-corrigir" onclick="marcarComoCorrigido('${item.id}', '${item.codigo}')">Marcar Defeito Corrigido</button> : ''}
+  const filtrados = ocorrenciasCache.filter(item => {
+    const bateStatus = filtro === "TODOS" || item.status === filtro;
+    const bateBusca = !busca || item.codigo.includes(busca) || item.descricaoAcao.toUpperCase().includes(busca);
+    return bateStatus && bateBusca;
+  });
 
-`;
+  if (filtrados.length === 0) {
+    container.innerHTML = "Nenhuma ocorrência encontrada.";
+    return;
+  }
+
+  container.innerHTML = filtrados.map(item => {
+    const isCorrigido = item.status === "CORRIGIDO";
+    const linkGoogleMaps = 'https://google.com' + item.lat + ',' + item.lon;
+
+    const htmlReferencia = item.observacaoLocal
+      ? '<div><strong>Referência:</strong> ' + item.observacaoLocal + '</div>'
+      : '';
+
+    const htmlCorrigido = isCorrigido
+      ? '<div style="color:#28a745; margin-top:4px;"><strong>Corrigido por:</strong> ' + (item.corrigidoPor || 'Equipe') + ' em ' + item.corrigidoEm + '</div>'
+      : '';
+
+    const htmlBotaoCorrigir = !isCorrigido
+      ? '<button class="btn-corrigir" onclick="marcarComoCorrigido(\'' + item.id + '\', \'' + item.codigo + '\')">Marcar Defeito Corrigido</button>'
+      : '';
+
+    return '<div class="card-sinal ' + (isCorrigido ? 'corrigido' : 'pendente') + '">' +
+      '<div class="card-header">' +
+        '<strong>' + item.codigo + '</strong>' +
+        '<span class="badge">' + item.status + '</span>' +
+      '</div>' +
+      '<div><strong>Atuação necessária:</strong> ' + item.descricaoAcao + '</div>' +
+      '<div><strong>Coordenadas:</strong> ' + item.lat.toFixed(6) + ', ' + item.lon.toFixed(6) + ' (' + item.distanciaNoMomento + ')</div>' +
+      htmlReferencia +
+      '<div><small>Registrado por: ' + (item.registradoPor || '-') + ' em ' + (item.dataRegistro || '-') + '</small></div>' +
+      htmlCorrigido +
+      '<div class="card-acoes">' +
+        '<a href="' + linkGoogleMaps + '" target="_blank" class="btn-rota">Abrir Rota no GPS</a>' +
+        htmlBotaoCorrigir +
+      '</div>' +
+    '</div>';
+  }).join("");
+};
+
+window.exportarCSV = function() {
+  if (ocorrenciasCache.length === 0) {
+    return alert("Não há ocorrências registradas para exportar.");
+  }
+
+  const cabecalho = [
+    "Codigo", "Atuacao Necessaria", "Referencia Local", "Status",
+    "Latitude", "Longitude", "Distancia Trajeto", "Data Registro",
+    "Registrado Por", "Data Correcao", "Corrigido Por", "Link Google Maps"
+  ];
+
+  const linhas = ocorrenciasCache.map(item => {
+    const linkMaps = 'https://google.com' + item.lat + ',' + item.lon;
+    const campos = [
+      item.codigo,
+      item.descricaoAcao,
+      item.observacaoLocal || "",
+      item.status,
+      item.lat.toFixed(6),
+      item.lon.toFixed(6),
+      item.distanciaNoMomento,
+      item.dataRegistro || "",
+      item.registradoPor || "",
+      item.corrigidoEm || "",
+      item.corrigidoPor || "",
+      linkMaps
+    ];
+    return campos.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";");
+  });
+
+  const conteudoCSV = "\uFEFF" + [cabecalho.join(";"), ...linhas].join("\n");
+  const blob = new Blob([conteudoCSV], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  const dataHoje = new Date().toISOString().slice(0, 10);
+  link.download = 'relatorio_ocorrencias_gps_' + dataHoje + '.csv';
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+import { db, auth } from "./firebase-config.js";
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://gstatic.com";
+import {
+  collection, addDoc, deleteDoc, onSnapshot,
+  doc, updateDoc, query, orderBy, serverTimestamp, writeBatch
+} from "https://gstatic.com";
+
+
+
+
+
+
+
+
 
