@@ -148,3 +148,36 @@ window.importarEmMassa = async function() {
   if (contador === 0) {
     return alert("Nenhuma linha válida encontrada. Use o formato: CODIGO; Descrição da atuação");
   }
+ const btn = document.getElementById("btnImportarMassa");
+  btn.disabled = true;
+  btn.innerText = `Importando ${contador} códigos...`;
+
+  try {
+    await batch.commit();
+    document.getElementById("textoImportacaoMassa").value = "";
+    alert(`${contador} códigos importados com sucesso!`);
+  } catch (e) {
+    alert("Erro na importação: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Importar Todos os Códigos";
+  }
+};
+
+window.excluirDoCatalogo = async function(id, codigo) {
+  if (!confirm(`Remover o código "${codigo}" do catálogo?`)) return;
+  await deleteDoc(doc(db, "catalogo_codigos", id));
+};
+
+window.mostrarPreviaDescricao = function() {
+  const idSelecionado = document.getElementById("selectCodigo").value;
+  const previa = document.getElementById("previaDescricao");
+  const item = catalogoCache.find(c => c.id === idSelecionado);
+
+  if (item) {
+    previa.style.display = "block";
+    previa.innerHTML = `<strong>Ação para a equipe (${item.codigo}):</strong> ${item.descricao}`;
+  } else {
+    previa.style.display = "none";
+  }
+};
