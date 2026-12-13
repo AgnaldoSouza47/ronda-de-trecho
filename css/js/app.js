@@ -220,3 +220,45 @@ window.iniciarOuRetomar = function() {
         ultimoPonto = posicaoAtual;
         atualizarTrilhaNoMapa(latitude, longitude, true, nomeUsuarioAtual, ocorrenciasCache);
       }
+       else {
+        const trecho = calcularDistancia(ultimoPonto.lat, ultimoPonto.lon, latitude, longitude);
+        if (trecho > 2) {
+          distanciaTotalMetros += trecho;
+          ultimoPonto = posicaoAtual;
+          document.getElementById("distanciaDisplay").innerText = formatarDistancia(distanciaTotalMetros);
+          atualizarTrilhaNoMapa(latitude, longitude, true, nomeUsuarioAtual, ocorrenciasCache);
+        } else {
+          atualizarTrilhaNoMapa(latitude, longitude, false, nomeUsuarioAtual, ocorrenciasCache);
+        }
+      }
+    },
+    (err) => { document.getElementById("status").innerText = "Erro GPS: " + err.message; },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+  );
+};
+window.pausarPercurso = function() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  pausado = true;
+  ultimoPonto = null;
+
+  document.getElementById("status").innerText = "Pausado (tempo correndo)";
+  document.getElementById("btnIniciar").disabled = false;
+  document.getElementById("btnIniciar").innerText = "Retomar";
+  document.getElementById("btnPausar").disabled = true;
+};
+
+window.finalizarPercurso = function() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  if (timerInterval !== null) clearInterval(timerInterval);
+  watchId = null;
+  timerInterval = null;
+  pausado = false;
+  ultimoPonto = null;
+
+  document.getElementById("status").innerText = "Finalizado";
+  document.getElementById("btnIniciar").disabled = false;
+  document.getElementById("btnIniciar").innerText = "Iniciar";
+  document.getElementById("btnPausar").disabled = true;
+  document.getElementById("btnFinalizar").disabled = true;
+};
