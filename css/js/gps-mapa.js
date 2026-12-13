@@ -30,3 +30,50 @@ export function formatarTempo(seg) {
   const s = seg % 60;
   return [h, m, s].map(v => v < 10 ? "0" + v : v).join(":");
 }
+// --- MAPA DA TRILHA (LEAFLET) ---
+export function limparTrilhaMapa() {
+  coordenadasTrilha = [];.bindTooltip(`Posição exata: ${nomeOperador}`, { permanent: false })
+  .addTo(mapa);
+
+  atualizarPinosNoMapa(ocorrencias);
+}
+
+  if (linhaTrilha) linhaTrilha.setLatLngs([]);
+}
+
+function inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias) {}
+  if (mapa) return;
+  mapa = L.map("mapaTrilha").setView([lat, lon], 16);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap"
+  }).addTo(mapa);
+
+  linhaTrilha = L.polyline([], { color: "#007bff", weight: 5 }).addTo(mapa);
+  camadaPinosOcorrencias = L.layerGroup().addTo(mapa);
+
+  marcadorAtual = L.circleMarker([lat, lon], {
+    radius: 8,
+    fillColor: "#007bff",
+    color: "#ffffff",
+    weight: 2,
+    fillOpacity: 1
+  })  .bindTooltip(`Posição exata: ${nomeOperador}`, { permanent: false })
+  .addTo(mapa);
+
+  atualizarPinosNoMapa(ocorrencias);
+}
+export function atualizarTrilhaNoMapa(lat, lon, adicionarNaLinha, nomeOperador, ocorrencias) {
+  inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias);
+  marcadorAtual.setLatLng([lat, lon]);
+  marcadorAtual.setTooltipContent(`Posição exata: ${nomeOperador}`);
+  mapa.panTo([lat, lon]);
+
+  if (adicionarNaLinha) {
+    coordenadasTrilha.push([lat, lon]);
+    linhaTrilha.setLatLngs(coordenadasTrilha);
+  }
+}
+
+
+
