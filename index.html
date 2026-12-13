@@ -109,6 +109,26 @@
         <div id="listaRadarProximidade" class="lista-radar-box"></div>
       </div>
 
+<!-- **LISTA GERAL DE OCORRÊNCIAS** -->
+ 
+      <div class="card">
+        <div class="cabecalho-card">
+          <h3>3. Ocorrências (Tempo Real)</h3>
+          <button class="btn-exportar" onclick="exportarCSV()">Baixar Excel (CSV)</button>
+        </div>
+
+        <div class="filtros-linha">
+          <input type="text" id="buscaCodigo" placeholder="Buscar código ou descrição..." onkeyup="renderizarListaSinais()">
+          <select id="filtroStatus" onchange="renderizarListaSinais()">
+            <option value="TODOS">Todos</option>
+            <option value="PENDENTE">Pendentes</option>
+            <option value="CORRIGIDO">Corrigidos</option>
+          </select>
+        </div>
+        <div id="listaSinais">Carregando registros...</div>
+      </div>
+    </div>
+
 
 
 </body>
