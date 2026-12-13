@@ -8,5 +8,10 @@ body{
     padding: 12px;
     background: #f4f6f8;
     color: #222;
-    
+
+}
+.login-box {
+  max-width: 400px;
+  margin: 3rem auto;
+  text-align: center;
 }
