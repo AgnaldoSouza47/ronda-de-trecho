@@ -76,3 +76,7 @@ body{
 .cabecalho-card h3 {
   margin: 0;
 }
+h2, h3 {
+  margin-top: 0;
+  color: #222;
+}
