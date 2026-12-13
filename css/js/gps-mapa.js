@@ -11,6 +11,7 @@ let ultimaAtualizacaoVisualRadar = 0;
 let audioCtx = null;
 let somAtivado = false;
 let pontosJaAlertados = new Set();
+
 export function calcularDistancia(lat1, lon1, lat2, lon2) {
   const R = 6371e3;
   const rad = Math.PI / 180;
@@ -30,16 +31,12 @@ export function formatarTempo(seg) {
   const s = seg % 60;
   return [h, m, s].map(v => v < 10 ? "0" + v : v).join(":");
 }
+
 // --- MAPA DA TRILHA (LEAFLET) ---
 export function limparTrilhaMapa() {
-  coordenadasTrilha = [];.bindTooltip(`Posição exata: ${nomeOperador}`, { permanent: false })
-  .addTo(mapa);
-
-  atualizarPinosNoMapa(ocorrencias);
-}
-
+  coordenadasTrilha = [];
   if (linhaTrilha) linhaTrilha.setLatLngs([]);
-
+}
 
 function inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias) {
   if (mapa) return;
@@ -58,11 +55,13 @@ function inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias) {
     color: "#ffffff",
     weight: 2,
     fillOpacity: 1
-  })  .bindTooltip(`Posição exata: ${nomeOperador}`, { permanent: false })
+  })
+  .bindTooltip(`Posição exata: ${nomeOperador}`, { permanent: false })
   .addTo(mapa);
 
   atualizarPinosNoMapa(ocorrencias);
 }
+
 export function atualizarTrilhaNoMapa(lat, lon, adicionarNaLinha, nomeOperador, ocorrencias) {
   inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias);
   marcadorAtual.setLatLng([lat, lon]);
@@ -73,7 +72,9 @@ export function atualizarTrilhaNoMapa(lat, lon, adicionarNaLinha, nomeOperador, 
     coordenadasTrilha.push([lat, lon]);
     linhaTrilha.setLatLngs(coordenadasTrilha);
   }
-}export function atualizarPinosNoMapa(ocorrencias) {
+}
+
+export function atualizarPinosNoMapa(ocorrencias) {
   if (!camadaPinosOcorrencias || !ocorrencias) return;
   camadaPinosOcorrencias.clearLayers();
 
@@ -138,8 +139,7 @@ export function verificarProximidadePontos(posAtual, ocorrencias, forcarAtualiza
       ...item,
       distanciaAtual: calcularDistancia(posAtual.lat, posAtual.lon, item.lat, item.lon)
     }))
-
-.filter(item => item.distanciaAtual <= raioMaximo)
+    .filter(item => item.distanciaAtual <= raioMaximo)
     .sort((a, b) => a.distanciaAtual - b.distanciaAtual);
 
   for (const item of pontosNoRaio) {
@@ -157,6 +157,47 @@ export function verificarProximidadePontos(posAtual, ocorrencias, forcarAtualiza
   if (!forcarAtualizacaoLista && (agora - ultimaAtualizacaoVisualRadar < INTERVALO_REDESENHO_RADAR_MS)) {
     return;
   }
+  ultimaAtualizacaoVisualRadar = agora;
+
+  const corrigidos = pontosNoRaio.filter(p => p.status === "CORRIGIDO").length;
+  const pendentes = pontosNoRaio.length - corrigidos;
+
+  resumoBox.innerHTML = `No raio de ${formatarDistancia(raioMaximo)}: <strong>${pontosNoRaio.length}</strong> pontos (${corrigidos} corrigidos, ${pendentes} pendentes)`;
+
+  const top15Proximos = pontosNoRaio.slice(0, 15);
+  listaBox.innerHTML = top15Proximos.map(item => {
+    const isCorrigido = item.status === "CORRIGIDO";
+    return `
+      <div class="radar-linha ${isCorrigido ? 'corrigido' : ''}">
+        <div>
+          <strong>${item.codigo}</strong> - ${item.status}
+          <div class="radar-desc">${item.descricaoAcao}</div>
+        </div>
+        <div class="radar-dist">a ${formatarDistancia(item.distanciaAtual)}</div>
+      </div>
+    `;
+  }).join("");
 }
 
+function exibirAlertaProximidade(item, distanciaMetros) {
+  const box = document.getElementById("alertaProximidade");
+  const titulo = document.getElementById("alertaTitulo");
+  const msg = document.getElementById("alertaMensagem");
+  const isCorrigido = item.status === "CORRIGIDO";
 
+  box.className = `alerta-radar ${isCorrigido ? "corrigido" : "pendente"}`;
+  titulo.innerText = isCorrigido
+    ? `✅ CORRIGIDO (${item.codigo}) - a ${distanciaMetros}m`
+    : `⚠️ PENDENTE (${item.codigo}) - a ${distanciaMetros}m`;
+
+  msg.innerHTML = isCorrigido
+    ? `<strong>Manutenção concluída</strong> por ${item.corrigidoPor || "Equipe"} em ${item.corrigidoEm || "data registrada"}.<br>Serviço: ${item.descricaoAcao}`
+    : `<strong>Ainda aguardando manutenção!</strong><br>Ação: ${item.descricaoAcao}`;
+
+  box.style.display = "block";
+
+  if ("vibrate" in navigator) {
+    navigator.vibrate(isCorrigido ? [150, 100, 150] : [500]);
+  }
+  tocarBipe(item.status);
+}
