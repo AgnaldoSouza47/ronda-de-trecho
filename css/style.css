@@ -238,4 +238,51 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
   font-size: 14px;
   line-height: 1.4;
 }
+.btn-fechar-alerta {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px 9px;
+  font-size: 12px;
+  margin: 0;
+}
+
+@keyframes pulsar {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.01); }
+  100% { transform: scale(1); }
+}
+
+.lista-radar-box {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.radar-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #f8f9fa;
+  border-left: 4px solid #dc3545;
+}
+
+.radar-linha.corrigido {
+  border-left-color: #198754;
+  background: #f1f8f4;
+}
+
+.radar-desc {
+  color: #555;
+  font-size: 12px;
+}
+
+.radar-dist {
+  font-weight: bold;
+  color: #0d6efd;
+  white-space: nowrap;
+  margin-left: 8px;
+}
 
