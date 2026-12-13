@@ -314,3 +314,24 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
   color: #444;
   margin-top: 6px;
 }
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+}
+
+.bg-pendente { background: #dc3545; }
+.bg-corrigido { background: #28a745; }
+
+.box-instrucao {
+  background: #fff3cd;
+  border: 1px solid #ffeeba;
+  color: #856404;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+}
