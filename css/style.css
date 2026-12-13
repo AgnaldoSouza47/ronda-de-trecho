@@ -334,4 +334,47 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
   border-radius: 6px;
   margin-top: 8px;
   font-size: 13px;
+}.acoes-sinal {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-mapa {
+  background: #007bff;
+  text-decoration: none;
+  color: white;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.btn-corrigir {
+  background: #28a745;
+  font-size: 13px;
+  padding: 9px 12px;
+  margin: 0;
+}
+.catalogo-item {
+  padding: 10px 4px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalogo-desc {
+  font-size: 13px;
+  color: #555;
+  margin-top: 2px;
+}
+
+.btn-excluir {
+  background: #dc3545;
+  padding: 6px 10px;
+  font-size: 12px;
+  margin: 0;
 }
