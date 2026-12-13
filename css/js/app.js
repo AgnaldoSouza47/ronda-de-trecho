@@ -295,3 +295,23 @@ const obsLocal = document.getElementById("obsLocal").value.trim();
 if (!idCatalogo) return alert("Selecione um código cadastrado antes de gravar.");
 if (!posicaoAtual) return alert("Inicie o percurso para obter sua posição GPS atual.");
 const itemCat = catalogoCache.find(c => c.id === idCatalogo);
+try {
+await addDoc(ocorrenciasCol, {
+codigo: itemCat.codigo,
+descricaoAcao: itemCat.descricao,
+observacaoLocal: obsLocal,
+lat: posicaoAtual.lat,
+lon: posicaoAtual.lon,
+distanciaNoMomento: formatarDistancia(distanciaTotalMetros),
+status: "PENDENTE",
+registradoPor: nomeUsuarioAtual,
+dataRegistro: new Date().toLocaleString("pt-BR"),
+criadoEm: serverTimestamp(),
+corrigidoEm: null,
+corrigidoPor: null
+});
+document.getElementById("obsLocal").value = "";
+alert(Ocorrência "${itemCat.codigo}" registrada por ${nomeUsuarioAtual}!);
+} catch (e) {
+alert("Erro ao salvar: " + e.message);
+}
