@@ -262,3 +262,36 @@ window.finalizarPercurso = function() {
   document.getElementById("btnPausar").disabled = true;
   document.getElementById("btnFinalizar").disabled = true;
 };
+// =========================================================================
+// 4. OCORRÊNCIAS EM TEMPO REAL E EXPORTAÇÃO CSV
+// ========================================================================
+
+
+function iniciarEscutaBancoDados() {
+unsubCatalogo = onSnapshot(query(catalogoCol, orderBy("codigo", "asc")), (snapshot) => {
+catalogoCache = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+document.getElementById("totalCatalogo").innerText = catalogoCache.length;
+const listaCat = document.getElementById("listaCatalogo");
+listaCat.innerHTML = catalogoCache.length === 0
+? "Nenhum código cadastrado."
+: catalogoCache.map(item => <div class="catalogo-item"> <div> <strong>${item.codigo}</strong> <div class="catalogo-desc">${item.descricao}</div> </div> <button class="btn-excluir" onclick="excluirDoCatalogo('${item.id}', '${item.codigo}')">Excluir</button> </div>).join("");
+const select = document.getElementById("selectCodigo");
+const valorAtual = select.value;
+select.innerHTML = <option value="">-- Escolha um código (${catalogoCache.length} disponíveis) --</option> +
+catalogoCache.map(item => <option value="${item.id}">${item.codigo} - ${item.descricao.substring(0, 40)}...</option>).join("");
+select.value = valorAtual;
+mostrarPreviaDescricao();
+});
+unsubOcorrencias = onSnapshot(query(ocorrenciasCol, orderBy("criadoEm", "desc")), (snapshot) => {
+ocorrenciasCache = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+renderizarListaSinais();
+atualizarPinosNoMapa(ocorrenciasCache);
+if (posicaoAtual) verificarProximidadePontos(posicaoAtual, ocorrenciasCache, true);
+});
+}
+window.salvarSinalNoBanco = async function() {
+const idCatalogo = document.getElementById("selectCodigo").value;
+const obsLocal = document.getElementById("obsLocal").value.trim();
+if (!idCatalogo) return alert("Selecione um código cadastrado antes de gravar.");
+if (!posicaoAtual) return alert("Inicie o percurso para obter sua posição GPS atual.");
+const itemCat = catalogoCache.find(c => c.id === idCatalogo);
