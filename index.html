@@ -46,6 +46,25 @@
         <div id="alertaMensagem" class="alerta-radar-corpo"></div>
       </div>
 
+<!-- **CONTROLE DE PERCURSO** -->
+ 
+   <div class="card">
+        <h2>1. Controle de Percurso</h2>
+        <div class="botoes-percurso">
+          <button id="btnIniciar" onclick="iniciarOuRetomar()">Iniciar</button>
+          <button id="btnPausar" onclick="pausarPercurso()" disabled>Pausar</button>
+          <button id="btnFinalizar" onclick="finalizarPercurso()" disabled>Finalizar</button>
+        </div>
+
+        <div class="metricas">
+          <div><strong>Distância:</strong> <span id="distanciaDisplay">0 m</span></div>
+          <div><strong>Tempo:</strong> <span id="tempoDisplay">00:00:00</span></div>
+        </div>
+        <div class="status-linha">
+          <strong>Status:</strong> <span id="status">Aguardando início</span> |
+          <strong>GPS Exato:</strong> <span id="coordAtual">-</span>
+        </div>
+      </div>
 
 
 
