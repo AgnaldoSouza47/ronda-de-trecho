@@ -66,6 +66,26 @@
         </div>
       </div>
 
+<!-- MAPA DA TRILHA EM TEMPO REAL -->
+      <div class="card">
+        <h3>Mapa da Trilha (GPS)</h3>
+        <div id="mapaTrilha" class="mapa-container"></div>
+      </div>
+
+      <!-- **ATRIBUIR CÓDIGO NO PONTO EXATO** -->
+ 
+   <div class="card">
+        <h3>2. Atribuir Código ao Local Atual</h3>
+        <label for="selectCodigo">Selecione o Código Cadastrado:</label>
+        <select id="selectCodigo" onchange="mostrarPreviaDescricao()">
+          <option value="">-- Carregando catálogo... --</option>
+        </select>
+ 
+        <div id="previaDescricao" class="box-instrucao" style="display:none;"></div>
+
+        <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: poste 12, calçada)...">
+        <button class="btn-full" onclick="salvarSinalNoBanco()">Gravar Ocorrência na Posição Atual</button>
+      </div>
 
 
 
