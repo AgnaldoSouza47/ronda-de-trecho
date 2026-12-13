@@ -203,4 +203,39 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
   border: 1px solid #ddd;
   z-index: 1;
 }
+/* RADAR DE TRECHO E ALERTA DE PROXIMIDADE */
+
+.alerta-radar {
+  position: sticky;
+  top: 8px;
+  z-index: 999;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: white;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  animation: pulsar 1s ease-in-out;
+}
+
+.alerta-radar.corrigido {
+  background: #198754;
+  border: 2px solid #a3cfbb;
+}
+.alerta-radar.pendente {
+  background: #dc3545;
+  border: 2px solid #f1aeb5;
+}
+
+.alerta-radar-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.alerta-radar-corpo {
+  font-size: 14px;
+  line-height: 1.4;
+}
 
