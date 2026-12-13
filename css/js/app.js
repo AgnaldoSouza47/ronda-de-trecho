@@ -65,3 +65,13 @@ window.fazerLogin = async function() {
   btn.disabled = true;
   btn.innerText = "Verificando...";
   erroBox.style.display = "none";
+ try {
+    await signInWithEmailAndPassword(auth, email, senha);
+  } catch (e) {
+    erroBox.innerText = "E-mail ou senha inválidos.";
+    erroBox.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Entrar no Sistema";
+  }
+};
