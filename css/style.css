@@ -29,3 +29,32 @@ body{
   color: #444;
   margin-bottom: 10px;
 }
+.btn-sair {
+  background: #6c757d;
+  padding: 6px 12px;
+  font-size: 12px;
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+   margin-bottom: 14px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #dde2e6;
+  color: #333;
+  margin: 0;
+}
+.tab-btn.ativa {
+  background: #007bff;
+  color: white;
+}
