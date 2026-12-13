@@ -152,7 +152,32 @@ button {
 
 button:disabled {
   background-color: #ccc;
-  color: #666;
+  color: #666;        
     cursor: not-allowed;
+}
+input[type="text"], input[type="email"], input[type="password"], textarea, select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.metricas {
+  display: flex;
+  justify-content: space-between;
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 6px;
+  margin: 10px 0;
+  border: 1px solid #e9ecef;
+  font-size: 16px;
+}
+
+.status-linha {
+  font-size: 13px;
+  color: #555;
 }
 
