@@ -122,3 +122,29 @@ window.adicionarAoCatalogo = async function() {
     alert("Erro ao salvar: " + e.message);
   }
 };
+window.importarEmMassa = async function() {
+  const texto = document.getElementById("textoImportacaoMassa").value.trim();
+  if (!texto) return alert("Cole a lista de códigos e descrições primeiro.");
+
+  const linhas = texto.split("\n");
+  const batch = writeBatch(db);
+  let contador = 0;
+
+  for (const linha of linhas) {
+    if (!linha.trim()) continue;
+    const partes = linha.split(";");
+    if (partes.length < 2) continue;
+
+    const codigo = partes[0].trim().toUpperCase();
+    const descricao = partes.slice(1).join(";").trim();
+
+    if (codigo && descricao) {
+      const novoDocRef = doc(catalogoCol);
+      batch.set(novoDocRef, { codigo, descricao, criadoEm: serverTimestamp() });
+      contador++;
+    }
+  }
+
+  if (contador === 0) {
+    return alert("Nenhuma linha válida encontrada. Use o formato: CODIGO; Descrição da atuação");
+  }
