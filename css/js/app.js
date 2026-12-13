@@ -75,3 +75,23 @@ window.fazerLogin = async function() {
     btn.innerText = "Entrar no Sistema";
   }
 };
+window.fazerLogout = async function() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  if (timerInterval !== null) clearInterval(timerInterval);
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    nomeUsuarioAtual = obterNomeFormatado(user);
+    document.getElementById("telaLogin").style.display = "none";
+    document.getElementById("appPrincipal").style.display = "block";
+    document.getElementById("usuarioLogadoNome").innerText = nomeUsuarioAtual;
+    iniciarEscutaBancoDados();
+  } else {
+    document.getElementById("appPrincipal").style.display = "none";
+    document.getElementById("telaLogin").style.display = "block";
+    if (unsubCatalogo) unsubCatalogo();
+    if (unsubOcorrencias) unsubOcorrencias();
+  }
+});
