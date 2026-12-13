@@ -195,4 +195,12 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
   width: 150px;
   flex-shrink: 0;
 }
+/* MAPA DA TRILHA */
+.mapa-container {
+  height: 280px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  z-index: 1;
+}
 
