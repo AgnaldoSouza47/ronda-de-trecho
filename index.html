@@ -86,6 +86,28 @@
         <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: poste 12, calçada)...">
         <button class="btn-full" onclick="salvarSinalNoBanco()">Gravar Ocorrência na Posição Atual</button>
       </div>
+<!-- **RADAR DE TRECHO (ALCANCE DE ATÉ 10 KM)** -->
+      <div class="card">
+        <div class="cabecalho-card">
+          <h3>Radar de Trecho</h3>
+          <button id="btnAtivarSom" class="btn-som" onclick="ativarSomRadar()">Ativar Bipe (20m)</button>
+        </div>
+
+        <div class="filtros-linha">
+          <label for="alcanceRadar" class="label-inline"><strong>Alcance:</strong></label>
+          <select id="alcanceRadar" onchange="atualizarRadarManual()">
+            <option value="10000" selected>10 km (Trecho inteiro)</option>
+            <option value="5000">5 km</option>
+            <option value="1000">1 km</option>
+            <option value="100">100 metros</option>
+            <option value="20">20 metros (Apenas em cima)</option>
+          </select>
+        </div>
+        <div id="resumoRadar" class="status-linha espaco-baixo">
+<!--Inicie o GPS para varrer ocorrências no raio selecionado...-->
+        </div>
+        <div id="listaRadarProximidade" class="lista-radar-box"></div>
+      </div>
 
 
 
