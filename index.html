@@ -3,11 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mapeamento de ronda</title>
+    <title>Rastreador GPS e Gestão de Ocorrências</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com" />
+<script src="https://unpkg.com"></script>
 </head>
-
 <body>
-    
+    <!-- TELA DE LOGIN SEGURO (FIREBASE AUTH) -->
+  <div id="telaLogin" class="card login-box">
+    <h2>Acesso Restrito</h2>
+    <p class="subtitulo">Entre com seu e-mail e senha autorizados.</p>
+    <input type="email" id="inputEmail" placeholder="E-mail (ex: carlos.silva@empresa.com)">
+    <input type="password" id="inputSenha" placeholder="Senha..." onkeyup="if(event.key === 'Enter') fazerLogin()">
+    <button id="btnEntrar" class="btn-full" onclick="fazerLogin()">Entrar no Sistema</button>
+    <p id="erroLogin" class="erro-login" style="display: none;"></p>
+  </div>
+
+
+
 
 
 </body>
