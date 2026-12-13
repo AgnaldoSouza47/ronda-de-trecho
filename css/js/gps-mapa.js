@@ -39,9 +39,9 @@ export function limparTrilhaMapa() {
 }
 
   if (linhaTrilha) linhaTrilha.setLatLngs([]);
-}
 
-function inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias) {}
+
+function inicializarMapaTrilha(lat, lon, nomeOperador, ocorrencias) {
   if (mapa) return;
   mapa = L.map("mapaTrilha").setView([lat, lon], 16);
 
@@ -73,7 +73,24 @@ export function atualizarTrilhaNoMapa(lat, lon, adicionarNaLinha, nomeOperador, 
     coordenadasTrilha.push([lat, lon]);
     linhaTrilha.setLatLngs(coordenadasTrilha);
   }
+}export function atualizarPinosNoMapa(ocorrencias) {
+  if (!camadaPinosOcorrencias || !ocorrencias) return;
+  camadaPinosOcorrencias.clearLayers();
+
+  ocorrencias.forEach(item => {
+    const cor = item.status === "CORRIGIDO" ? "#198754" : "#dc3545";
+    L.circleMarker([item.lat, item.lon], {
+      radius: 7,
+      fillColor: cor,
+      color: "#fff",
+      weight: 2,
+      fillOpacity: 0.9
+    })
+    .bindPopup(`<strong>${item.codigo}</strong> (${item.status})<br>${item.descricaoAcao}`)
+    .addTo(camadaPinosOcorrencias);
+  });
 }
+
 
 
 
