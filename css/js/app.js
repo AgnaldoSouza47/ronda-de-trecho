@@ -95,3 +95,30 @@ onAuthStateChanged(auth, (user) => {
     if (unsubOcorrencias) unsubOcorrencias();
   }
 });
+// =========================================================================
+// 2. NAVEGAÇÃO E CATÁLOGO DE CÓDIGOS
+// =========================================================================
+window.trocarAba = function(aba) {
+  document.getElementById("secaoCampo").style.display = aba === "campo" ? "block" : "none";
+  document.getElementById("secaoCatalogo").style.display = aba === "catalogo" ? "block" : "none";
+  document.getElementById("tabCampo").classList.toggle("ativa", aba === "campo");
+  document.getElementById("tabCatalogo").classList.toggle("ativa", aba === "catalogo");
+};
+
+window.adicionarAoCatalogo = async function() {
+  const codigo = document.getElementById("novoCodigo").value.trim().toUpperCase();
+  const descricao = document.getElementById("novaDescricao").value.trim();
+
+  if (!codigo || !descricao) {
+    return alert("Preencha o código e a descrição de atuação.");
+  }
+
+  try {
+    await addDoc(catalogoCol, { codigo, descricao, criadoEm: serverTimestamp() });
+    document.getElementById("novoCodigo").value = "";
+    document.getElementById("novaDescricao").value = "";
+    alert(`Código "${codigo}" salvo!`);
+  } catch (e) {
+    alert("Erro ao salvar: " + e.message);
+  }
+};
