@@ -80,3 +80,23 @@ h2, h3 {
   margin-top: 0;
   color: #222;
 }
+.subtitulo {
+  font-size: 13px;
+  color: #555;
+  margin-top: -6px;
+}
+
+.label-espaco {
+  display: block;
+  margin-top: 10px;
+}
+
+.label-inline {
+  align-self: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.espaco-baixo {
+  margin-bottom: 8px;
+}
