@@ -315,3 +315,42 @@ alert(Ocorrência "${itemCat.codigo}" registrada por ${nomeUsuarioAtual}!);
 } catch (e) {
 alert("Erro ao salvar: " + e.message);
 }
+};
+window.marcarComoCorrigido = async function(idDocumento, codigo) {
+if (!confirm(Confirmar que ${nomeUsuarioAtual} concluiu a atuação para "${codigo}"?)) return;
+await updateDoc(doc(db, "ocorrencias_gps", idDocumento), {
+status: "CORRIGIDO",
+corrigidoEm: new Date().toLocaleString("pt-BR"),
+corrigidoPor: nomeUsuarioAtual
+});
+};
+window.renderizarListaSinais = function() {
+const filtro = document.getElementById("filtroStatus").value;
+const busca = document.getElementById("buscaCodigo").value.trim().toUpperCase();
+const container = document.getElementById("listaSinais");
+const filtrados = ocorrenciasCache.filter(item => {
+const bateStatus = filtro === "TODOS" || item.status === filtro;
+const bateBusca = !busca || item.codigo.includes(busca) || item.descricaoAcao.toUpperCase().includes(busca);
+return bateStatus && bateBusca;
+});
+if (filtrados.length === 0) {
+container.innerHTML = "Nenhuma ocorrência encontrada.";
+return;
+}
+container.innerHTML = filtrados.map(item => {
+const isCorrigido = item.status === "CORRIGIDO";
+const linkGoogleMaps = https://google.com{item.lat},${item.lon};
+return `
+
+${item.codigo}
+${item.status}
+Atuação necessária: ${item.descricaoAcao}
+Coordenadas: ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)} (${item.distanciaNoMomento})
+${item.observacaoLocal ? <div><strong>Referência:</strong> ${item.observacaoLocal}</div> : ''}
+Registrado por: ${item.registradoPor || '-'} em ${item.dataRegistro || '-'}
+${isCorrigido ? <div style="color:#28a745; margin-top:4px;"><strong>Corrigido por:</strong> ${item.corrigidoPor || 'Equipe'} em ${item.corrigidoEm}</div> : ''}
+Abrir Rota no GPS
+${!isCorrigido ? <button class="btn-corrigir" onclick="marcarComoCorrigido('${item.id}', '${item.codigo}')">Marcar Defeito Corrigido</button> : ''}
+
+`;
+
