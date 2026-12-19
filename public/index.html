@@ -1,89 +1,189 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome to Firebase Hosting</title>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreador GPS e Gestão de Ocorrências</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com" />
+<script src="https://unpkg.com"></script>
+</head>
+<body>
+    <!-- TELA DE LOGIN SEGURO (FIREBASE AUTH) -->
+  <div id="telaLogin" class="card login-box">
+    <h2>Acesso Restrito</h2>
+    <p class="subtitulo">Entre com seu e-mail e senha autorizados.</p>
+    <input type="email" id="inputEmail" placeholder="E-mail (ex: carlos.silva@empresa.com)">
+    <input type="password" id="inputSenha" placeholder="Senha..." onkeyup="if(event.key === 'Enter') fazerLogin()">
+    <button id="btnEntrar" class="btn-full" onclick="fazerLogin()">Entrar no Sistema</button>
+    <p id="erroLogin" class="erro-login" style="display: none;"></p>
+  </div>
 
-    <!-- update the version number as needed -->
-    <script defer src="/__/firebase/13.5.1/firebase-app-compat.js"></script>
-    <!-- include only the Firebase features as you need -->
-    <script defer src="/__/firebase/13.5.1/firebase-auth-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-firestore-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-functions-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-messaging-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-storage-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-analytics-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-remote-config-compat.js"></script>
-    <script defer src="/__/firebase/13.5.1/firebase-performance-compat.js"></script>
-    <!-- 
-      initialize the SDK after all desired features are loaded, set useEmulator to false
-      to avoid connecting the SDK to running emulators.
-    -->
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
-
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
-      @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
-      }
-    </style>
-  </head>
-  <body>
-    <div id="message">
-      <h2>Welcome</h2>
-      <h1>Firebase Hosting Setup Complete</h1>
-      <p>You're seeing this because you've successfully setup Firebase Hosting. Now it's time to go build something extraordinary!</p>
-      <a target="_blank" href="https://firebase.google.com/docs/hosting/">Open Hosting Documentation</a>
+  <!-- CONTEÚDO PRINCIPAL DO APP -->
+ 
+ <div id="appPrincipal" style="display: none;">
+    <div class="barra-topo">
+      <span>Operador: <strong id="usuarioLogadoNome">-</strong></span>
+      <button class="btn-sair" onclick="fazerLogout()">Sair</button>
     </div>
-    <p id="load">Firebase SDK Loading&hellip;</p>
 
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const loadEl = document.querySelector('#load');
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
-        // // The Firebase SDK is initialized and available here!
-        //
-        // firebase.auth().onAuthStateChanged(user => { });
-        // firebase.database().ref('/path/to/ref').on('value', snapshot => { });
-        // firebase.firestore().doc('/foo/bar').get().then(() => { });
-        // firebase.functions().httpsCallable('yourFunction')().then(() => { });
-        // firebase.messaging().requestPermission().then(() => { });
-        // firebase.storage().ref('/path/to/ref').getDownloadURL().then(() => { });
-        // firebase.analytics(); // call to activate
-        // firebase.analytics().logEvent('tutorial_completed');
-        // firebase.performance(); // call to activate
-        //
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
+    <div class="tabs">
+      <button id="tabCampo" class="tab-btn ativa" onclick="trocarAba('campo')">Percurso e Marcações</button>
+      <button id="tabCatalogo" class="tab-btn" onclick="trocarAba('catalogo')">Meus Códigos (Catálogo)</button>
+    </div>
+   <!-- =================================================================== -->
+    <!-- **ABA 1: PERCURSO, MAPA DA TRILHA, RADAR 10KM E MARCAÇÃO EM CAMPO**     -->
+    <!-- =================================================================== -->
+    <div id="secaoCampo">
 
-        try {
-          let app = firebase.app();
-          let features = [
-            'auth', 
-            'database', 
-            'firestore',
-            'functions',
-            'messaging', 
-            'storage', 
-            'analytics', 
-            'remoteConfig',
-            'performance',
-          ].filter(feature => typeof app[feature] === 'function');
-          loadEl.textContent = `Firebase SDK loaded with ${features.join(', ')}`;
-        } catch (e) {
-          console.error(e);
-          loadEl.textContent = 'Error loading the Firebase SDK, check the console.';
-        }
-      });
-    </script>
-  </body>
+      <!-- **BANNER DE ALERTA IMEDIATO (20 METROS)** -->
+ 
+  <div id="alertaProximidade" class="alerta-radar" style="display: none;">
+        <div class="alerta-radar-topo">
+          <strong id="alertaTitulo">PONTO PRÓXIMO DETECTADO</strong>
+          <button class="btn-fechar-alerta" onclick="fecharAlertaRadar()">X</button>
+        </div>
+        <div id="alertaMensagem" class="alerta-radar-corpo"></div>
+      </div>
+
+<!-- **CONTROLE DE PERCURSO** -->
+ 
+   <div class="card">
+        <h2>1. Controle de Percurso</h2>
+        <div class="botoes-percurso">
+          <button id="btnIniciar" onclick="iniciarOuRetomar()">Iniciar</button>
+          <button id="btnPausar" onclick="pausarPercurso()" disabled>Pausar</button>
+          <button id="btnFinalizar" onclick="finalizarPercurso()" disabled>Finalizar</button>
+        </div>
+
+        <div class="metricas">
+          <div><strong>Distância:</strong> <span id="distanciaDisplay">0 m</span></div>
+          <div><strong>Tempo:</strong> <span id="tempoDisplay">00:00:00</span></div>
+        </div>
+        <div class="status-linha">
+          <strong>Status:</strong> <span id="status">Aguardando início</span> |
+          <strong>GPS Exato:</strong> <span id="coordAtual">-</span>
+        </div>
+      </div>
+
+<!-- MAPA DA TRILHA EM TEMPO REAL -->
+      <div class="card">
+        <h3>Mapa da Trilha (GPS)</h3>
+        <div id="mapaTrilha" class="mapa-container"></div>
+      </div>
+
+      <!-- **ATRIBUIR CÓDIGO NO PONTO EXATO** -->
+ 
+   <div class="card">
+        <h3>2. Atribuir Código ao Local Atual</h3>
+        <label for="selectCodigo">Selecione o Código Cadastrado:</label>
+        <select id="selectCodigo" onchange="mostrarPreviaDescricao()">
+          <option value="">-- Carregando catálogo... --</option>
+        </select>
+ 
+        <div id="previaDescricao" class="box-instrucao" style="display:none;"></div>
+
+        <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: poste 12, calçada)...">
+        <button class="btn-full" onclick="salvarSinalNoBanco()">Gravar Ocorrência na Posição Atual</button>
+      </div>
+<!-- **RADAR DE TRECHO (ALCANCE DE ATÉ 10 KM)** -->
+      <div class="card">
+        <div class="cabecalho-card">
+          <h3>Radar de Trecho</h3>
+          <button id="btnAtivarSom" class="btn-som" onclick="ativarSomRadar()">Ativar Bipe (20m)</button>
+        </div>
+
+        <div class="filtros-linha">
+          <label for="alcanceRadar" class="label-inline"><strong>Alcance:</strong></label>
+          <select id="alcanceRadar" onchange="atualizarRadarManual()">
+            <option value="10000" selected>10 km (Trecho inteiro)</option>
+            <option value="5000">5 km</option>
+            <option value="1000">1 km</option>
+            <option value="100">100 metros</option>
+            <option value="20">20 metros (Apenas em cima)</option>
+          </select>
+        </div>
+        <div id="resumoRadar" class="status-linha espaco-baixo">
+<!--Inicie o GPS para varrer ocorrências no raio selecionado...-->
+        </div>
+        <div id="listaRadarProximidade" class="lista-radar-box"></div>
+      </div>
+
+<!-- **LISTA GERAL DE OCORRÊNCIAS** -->
+
+      <div class="card">
+        <div class="cabecalho-card">
+          <h3>3. Ocorrências (Tempo Real)</h3>
+          <button class="btn-exportar" onclick="exportarCSV()">Baixar Excel (CSV)</button>
+        </div>
+
+        <div class="filtros-linha">
+          <input type="text" id="buscaCodigo" placeholder="Buscar código ou descrição..." onkeyup="renderizarListaSinais()">
+          <select id="filtroStatus" onchange="renderizarListaSinais()">
+            <option value="TODOS">Todos</option>
+            <option value="PENDENTE">Pendentes</option>
+            <option value="CORRIGIDO">Corrigidos</option>
+          </select>
+        </div>
+        <div id="listaSinais">Carregando registros...</div>
+      </div>
+    </div>
+
+ <!-- =================================================================== -->
+    <!-- **ABA 2: CADASTRO INDIVIDUAL E EM MASSA**                               -->
+    <!-- =================================================================== -->
+    <div id="secaoCatalogo" style="display: none;">
+      <div class="card">
+        <h2>Cadastrar Código Individual</h2>
+        <label for="novoCodigo">Código / Sigla:</label>
+        <input type="text" id="novoCodigo" placeholder="Ex: C-01, POSTE-DAN, FIO-BAIXO...">
+
+        <label for="novaDescricao" class="label-espaco">Descrição / Ação para a Equipe:</label>
+        <textarea id="novaDescricao" rows="2" placeholder="Ex: Realizar poda preventiva e tensionar cabo..."></textarea>
+
+        <button class="btn-full btn-verde" onclick="adicionarAoCatalogo()">Salvar Código</button>
+      </div>
+
+      <div class="card">
+        <h3>Importação em Massa (70+ Códigos)</h3>
+        <p class="subtitulo">Cole sua lista abaixo usando <strong>ponto e vírgula (;)</strong> para separar o código da descrição (um por linha):</p>
+        <textarea id="textoImportacaoMassa" rows="5" placeholder="COD-01; Trocar isolador danificado\&#10;COD-02; Realizar poda de galhos próximos à rede\&#10;COD-03; Reapertar ferragem do poste"></textarea>
+        <button id="btnImportarMassa" class="btn-full btn-ciano" onclick="importarEmMassa()">Importar Todos os Códigos</button>
+      </div>
+<div class="card">
+        <h3>Códigos Cadastrados (<span id="totalCatalogo">0</span>)</h3>
+        <div id="listaCatalogo">Carregando catálogo...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+// Your web app's Firebase configuration
+  //Configuração do Firebase do seu aplicativo web
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  //Para o Firebase JS SDK v7.20.0 e versões posteriores, o measurementId(idDeMedição) é opcional.
+   
+  const firebaseConfig = {
+    apiKey: "AIzaSyClPd-Ce0N59KVxAUJH8CZBedYp_hPYsO4",
+    authDomain: "ronda-de-trecho.firebaseapp.com",
+    projectId: "ronda-de-trecho",
+    storageBucket: "ronda-de-trecho.firebasestorage.app",
+    messagingSenderId: "350084796107",
+    appId: "1:350084796107:web:b0a1f37f969432c519554e",
+    measurementId: "G-Q566PKMZ7M"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+
+</script>
+</body>
 </html>

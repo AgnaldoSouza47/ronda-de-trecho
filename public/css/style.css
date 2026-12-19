@@ -1,0 +1,380 @@
+*{
+    box-sizing: border-box;
+}
+body{
+    font-family: sans-serif;
+    width: 100%;
+    margin: 0%;
+    padding: 12px;
+    background: #8d8d50;
+    color: #222;
+
+}
+.login-box {
+  max-width: 400px;
+  margin: 3rem auto;
+  text-align: center;
+}
+.erro-login {
+  color: #dc3545;
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+.barra-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #444;
+  margin-bottom: 10px;
+}
+.btn-sair {
+  background: #6c757d;
+  padding: 6px 12px;
+  font-size: 12px;
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+   margin-bottom: 14px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #dde2e6;
+  color: #333;
+  margin: 0;
+}
+.tab-btn.ativa {
+  background: #007bff;
+  color: white;
+}
+.card {
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  margin-bottom: 14px;
+}
+
+.cabecalho-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.cabecalho-card h3 {
+  margin: 0;
+}
+h2, h3 {
+  margin-top: 0;
+  color: #222;
+}
+.subtitulo {
+  font-size: 13px;
+  color: #555;
+  margin-top: -6px;
+}
+
+.label-espaco {
+  display: block;
+  margin-top: 10px;
+}
+
+.label-inline {
+  align-self: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.espaco-baixo {
+  margin-bottom: 8px;
+}
+button {
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 4px 2px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: none;
+  color: white;
+  font-weight: bold;
+}
+
+.botoes-percurso {
+  display: flex;
+  gap: 6px;
+}
+
+.botoes-percurso button {
+  flex: 1;
+  margin: 0;
+  padding: 12px 8px;
+}
+#btnIniciar { background-color: #28a745; }
+#btnPausar { background-color: #ffc107; color: #222; }
+#btnFinalizar { background-color: #dc3545; }
+
+.btn-som {
+  background: #0d6efd;
+  font-size: 12px;
+  padding: 7px 12px;
+  margin: 0;
+}
+
+.btn-exportar {
+  background-color: #198754;
+  font-size: 12px;
+  padding: 7px 10px;
+  margin: 0;
+}
+
+.btn-full {
+  width: 100%;
+  margin: 10px 0 0 0;
+  padding: 13px;
+  font-size: 15px;
+  background-color: #6f42c1;
+}
+
+.btn-verde { background-color: #28a745; }
+.btn-ciano { background-color: #17a2b8; }
+
+button:disabled {
+  background-color: #ccc;
+  color: #666;        
+    cursor: not-allowed;
+}
+input[type="text"], input[type="email"], input[type="password"], textarea, select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.metricas {
+  display: flex;
+  justify-content: space-between;
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 6px;
+  margin: 10px 0;
+  border: 1px solid #e9ecef;
+  font-size: 16px;
+}
+
+.status-linha {
+  font-size: 13px;
+  color: #555;
+}
+.filtros-linha {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.filtros-linha input,
+.filtros-linha select {
+  margin-top: 0;
+}
+
+#filtroStatus {
+  width: 150px;
+  flex-shrink: 0;
+}
+/* MAPA DA TRILHA */
+.mapa-container {
+  height: 280px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  z-index: 1;
+}
+/* RADAR DE TRECHO E ALERTA DE PROXIMIDADE */
+
+.alerta-radar {
+  position: sticky;
+  top: 8px;
+  z-index: 999;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: white;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  animation: pulsar 1s ease-in-out;
+}
+
+.alerta-radar.corrigido {
+  background: #198754;
+  border: 2px solid #a3cfbb;
+}
+.alerta-radar.pendente {
+  background: #dc3545;
+  border: 2px solid #f1aeb5;
+}
+
+.alerta-radar-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.alerta-radar-corpo {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.btn-fechar-alerta {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px 9px;
+  font-size: 12px;
+  margin: 0;
+}
+
+@keyframes pulsar {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.01); }
+  100% { transform: scale(1); }
+}
+
+.lista-radar-box {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.radar-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #f8f9fa;
+  border-left: 4px solid #dc3545;
+}
+
+.radar-linha.corrigido {
+  border-left-color: #198754;
+  background: #f1f8f4;
+}
+
+.radar-desc {
+  color: #555;
+  font-size: 12px;
+}
+
+.radar-dist {
+  font-weight: bold;
+  color: #0d6efd;
+  white-space: nowrap;
+  margin-left: 8px;
+}
+
+/* CARTÕES DE OCORRÊNCIAS E CATÁLOGO */
+.item-sinal {
+  border-left: 5px solid #dc3545;
+  background: #fff;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  border-top: 1px solid #eee;
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+}
+
+.item-sinal.corrigido {
+  border-left-color: #28a745;
+  opacity: 0.88;
+}
+
+.item-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item-detalhes {
+  font-size: 13px;
+  color: #444;
+  margin-top: 6px;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+}
+
+.bg-pendente { background: #dc3545; }
+.bg-corrigido { background: #28a745; }
+
+.box-instrucao {
+  background: #fff3cd;
+  border: 1px solid #ffeeba;
+  color: #856404;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+}.acoes-sinal {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-mapa {
+  background: #007bff;
+  text-decoration: none;
+  color: white;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.btn-corrigir {
+  background: #28a745;
+  font-size: 13px;
+  padding: 9px 12px;
+  margin: 0;
+}
+.catalogo-item {
+  padding: 10px 4px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalogo-desc {
+  font-size: 13px;
+  color: #555;
+  margin-top: 2px;
+}
+
+.btn-excluir {
+  background: #dc3545;
+  padding: 6px 10px;
+  font-size: 12px;
+  margin: 0;
+}
