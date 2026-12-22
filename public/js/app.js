@@ -1,9 +1,7 @@
+
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
 import { db, auth } from "./firebase-config.js";
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://gstatic.com";
+import {  signInWithEmailAndPassword, signOut, onAuthStateChanged} from "https://gstatic.com";
 import { 
   collection, addDoc, deleteDoc, onSnapshot,
   doc, updateDoc, query, orderBy, serverTimestamp, writeBatch

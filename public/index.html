@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rastreador GPS e Gestão de Ocorrências</title>
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="https://unpkg.com" />
+<link rel="src="https://unpkg.com" />
 <script src="https://unpkg.com"></script>
 </head>
 <body>
@@ -83,7 +83,7 @@
  
         <div id="previaDescricao" class="box-instrucao" style="display:none;"></div>
 
-        <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: poste 12, calçada)...">
+        <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: dormente ausente)...">
         <button class="btn-full" onclick="salvarSinalNoBanco()">Gravar Ocorrência na Posição Atual</button>
       </div>
 <!-- **RADAR DE TRECHO (ALCANCE DE ATÉ 10 KM)** -->
@@ -156,34 +156,52 @@
       </div>
     </div>
   </div>
+<!-- Carrega o Firebase direto do seu próprio servidor Hosting (nunca dá 404) -->
+<script src="/__/firebase/11.0.0/firebase-app-compat.js"></script>
+<script src="/__/firebase/11.0.0/firebase-auth-compat.js"></script>
+<script src="/__/firebase/init.js"></script>
 
-  <script type="module" src="js/app.js"></script>
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-// Your web app's Firebase configuration
-  //Configuração do Firebase do seu aplicativo web
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  //Para o Firebase JS SDK v7.20.0 e versões posteriores, o measurementId(idDeMedição) é opcional.
-   
-  const firebaseConfig = {
-    apiKey: "AIzaSyClPd-Ce0N59KVxAUJH8CZBedYp_hPYsO4",
-    authDomain: "ronda-de-trecho.firebaseapp.com",
-    projectId: "ronda-de-trecho",
-    storageBucket: "ronda-de-trecho.firebasestorage.app",
-    messagingSenderId: "350084796107",
-    appId: "1:350084796107:web:b0a1f37f969432c519554e",
-    measurementId: "G-Q566PKMZ7M"
-  };
+<script>
+  // Inicializa a autenticação usando as configurações automáticas do seu projeto
+  const auth = firebase.auth();
 
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
+  // Verifica se o usuário já está logado
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      document.getElementById('telaLogin').style.display = 'none';
+      document.getElementById('appPrincipal').style.display = 'block';
+      document.getElementById('usuarioLogadoNome').textContent = user.email;
+    } else {
+      document.getElementById('telaLogin').style.display = 'block';
+      document.getElementById('appPrincipal').style.display = 'none';
+    }
+  });
 
+  // Função do botão Entrar
+  function fazerLogin() {
+    const email = document.getElementById('inputEmail').value.trim();
+    const senha = document.getElementById('inputSenha').value;
+    const erroEl = document.getElementById('erroLogin');
+    erroEl.style.display = 'none';
+
+    if (!email || !senha) {
+      erroEl.textContent = "Preencha o e-mail e a senha.";
+      erroEl.style.display = 'block';
+      return;
+    }
+
+    auth.signInWithEmailAndPassword(email, senha)
+      .catch((error) => {
+        erroEl.textContent = "Erro ao entrar: " + error.message;
+        erroEl.style.display = 'block';
+      });
+  }
+
+  // Função do botão Sair
+  function fazerLogout() {
+    auth.signOut();
+  }
 </script>
 </body>
 </html>
+
