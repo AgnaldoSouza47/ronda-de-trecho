@@ -3,13 +3,17 @@ import { getFirestore } from "https://gstatic.com";
 import { getAuth } from "https://gstatic.com";
 
 const firebaseConfig = {
-  apiKey: "SUA_API_KEY",
-  authDomain: "SEU_https://firebaseapp.com",
-  projectId: "SEU_PROJETO_ID",
-  storageBucket: "SEU_https://appspot.com",
-  messagingSenderId: "SEU_SENDER_ID",
-  appId: "SEU_APP_ID"
+  apiKey: "AIzaSyClPd-Ce0N59KVxAUJH8CZBedYp_hPYsO4",
+  authDomain: "ronda-de-trecho.firebaseapp.com",
+  projectId: "ronda-de-trecho",
+  storageBucket: "ronda-de-trecho.firebasestorage.app",
+  messagingSenderId:"350084796107",
+  appId: "1:350084796107:web:08b2cc492067a03e19554e",
+ measurementId: "G-ZMS5ZTJX7X"
 };
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
 export const db = getFirestore(app);
 export const auth = getAuth(app);

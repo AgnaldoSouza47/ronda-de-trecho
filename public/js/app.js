@@ -1,16 +1,7 @@
-
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
 import { db, auth } from "./firebase-config.js";
-import {  signInWithEmailAndPassword, signOut, onAuthStateChanged} from "https://gstatic.com";
-import { 
-  collection, addDoc, deleteDoc, onSnapshot,
-  doc, updateDoc, query, orderBy, serverTimestamp, writeBatch
-} from "https://gstatic.com";
-import {
-  calcularDistancia, formatarDistancia, formatarTempo,
-  limparTrilhaMapa, atualizarTrilhaNoMapa, atualizarPinosNoMapa,
-  ativarSomRadar, fecharAlertaRadar, verificarProximidadePontos
-} from "./gps-mapa.js";
+import { collection, addDoc, deleteDoc, onSnapshot, doc, updateDoc, query, orderBy, serverTimestamp, writeBatch } from "https://gstatic.com";
+import { calcularDistancia, formatarDistancia, formatarTempo, limparTrilhaMapa, atualizarTrilhaNoMapa, atualizarPinosNoMapa, ativarSomRadar, fecharAlertaRadar, verificarProximidadePontos } from "./gps-mapa.js";
 
 const catalogoCol = collection(db, "catalogo_codigos");
 const ocorrenciasCol = collection(db, "ocorrencias_gps");
@@ -260,6 +251,7 @@ window.finalizarPercurso = function() {
   document.getElementById("btnPausar").disabled = true;
   document.getElementById("btnFinalizar").disabled = true;
 };
+
 // =========================================================================
 // 4. OCORRÊNCIAS EM TEMPO REAL E EXPORTAÇÃO CSV
 // ========================================================================
@@ -416,17 +408,9 @@ window.exportarCSV = function() {
   link.click();
   URL.revokeObjectURL(url);
 };
-
-import { db, auth } from "./firebase-config.js";
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://gstatic.com";
-import {
-  collection, addDoc, deleteDoc, onSnapshot,
-  doc, updateDoc, query, orderBy, serverTimestamp, writeBatch
-} from "https://gstatic.com";
+window.iniciarOuRetomar = iniciarOuRetomar;
+window.trocarAba = trocarAba;
+window.salvarSinalNoBanco = salvarSinalNoBanco;
 
 
 

@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rastreador GPS e Gestão de Ocorrências</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="src="https://unpkg.com" />
-<script src="https://unpkg.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com" />
+   <link rel="stylesheet" href="css/style.css">
+   <script src="https://unpkg.com"></script>
+
 </head>
 <body>
     <!-- TELA DE LOGIN SEGURO (FIREBASE AUTH) -->
@@ -157,8 +158,8 @@
     </div>
   </div>
 <!-- Carrega o Firebase direto do seu próprio servidor Hosting (nunca dá 404) -->
-<script src="/__/firebase/11.0.0/firebase-app-compat.js"></script>
-<script src="/__/firebase/11.0.0/firebase-auth-compat.js"></script>
+<script src="/__/firebase/11.0.1/firebase-app-compat.js"></script>
+<script src="/__/firebase/11.0.1/firebase-auth-compat.js"></script>
 <script src="/__/firebase/init.js"></script>
 <script>
   // Inicializa a autenticação usando as configurações automáticas do seu projeto
@@ -201,7 +202,12 @@
     auth.signOut();
   }
 </script>
-<script type="module" src="js/app.js"></script>
+  <!-- Os scripts carregam como módulo -->
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/gps-mapa.js"></script>
+    <script type="module" src="js/app.js"></script>
+
+
 </body>
 </html>
 
