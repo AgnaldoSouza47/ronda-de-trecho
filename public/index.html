@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rastreador GPS e Gestão de Ocorrências</title>
-    <link rel="stylesheet" href="https://unpkg.com" />
-   <link rel="stylesheet" href="css/style.css">
-   <script src="https://unpkg.com"></script>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rastreador GPS e Gestão de Ocorrências</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com">
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
+ 
     <!-- TELA DE LOGIN SEGURO (FIREBASE AUTH) -->
   <div id="telaLogin" class="card login-box">
     <h2>Acesso Restrito</h2>
@@ -32,6 +33,7 @@
       <button id="tabCampo" class="tab-btn ativa" onclick="trocarAba('campo')">Percurso e Marcações</button>
       <button id="tabCatalogo" class="tab-btn" onclick="trocarAba('catalogo')">Meus Códigos (Catálogo)</button>
     </div>
+
    <!-- =================================================================== -->
     <!-- **ABA 1: PERCURSO, MAPA DA TRILHA, RADAR 10KM E MARCAÇÃO EM CAMPO**     -->
     <!-- =================================================================== -->
@@ -39,7 +41,7 @@
 
       <!-- **BANNER DE ALERTA IMEDIATO (20 METROS)** -->
  
-  <div id="alertaProximidade" class="alerta-radar" style="display: none;">
+        <div id="alertaProximidade" class="alerta-radar" style="display: none;">
         <div class="alerta-radar-topo">
           <strong id="alertaTitulo">PONTO PRÓXIMO DETECTADO</strong>
           <button class="btn-fechar-alerta" onclick="fecharAlertaRadar()">X</button>
@@ -75,19 +77,20 @@
 
       <!-- **ATRIBUIR CÓDIGO NO PONTO EXATO** -->
  
-   <div class="card">
+     <div class="card">
         <h3>2. Atribuir Código ao Local Atual</h3>
         <label for="selectCodigo">Selecione o Código Cadastrado:</label>
         <select id="selectCodigo" onchange="mostrarPreviaDescricao()">
           <option value="">-- Carregando catálogo... --</option>
         </select>
  
-        <div id="previaDescricao" class="box-instrucao" style="display:none;"></div>
-
+      <div id="previaDescricao" class="box-instrucao" style="display: none;"></div>
         <input type="text" id="obsLocal" placeholder="Complemento opcional deste ponto (ex: dormente ausente)...">
         <button class="btn-full" onclick="salvarSinalNoBanco()">Gravar Ocorrência na Posição Atual</button>
       </div>
+
 <!-- **RADAR DE TRECHO (ALCANCE DE ATÉ 10 KM)** -->
+
       <div class="card">
         <div class="cabecalho-card">
           <h3>Radar de Trecho</h3>
@@ -105,7 +108,9 @@
           </select>
         </div>
         <div id="resumoRadar" class="status-linha espaco-baixo">
-<!--Inicie o GPS para varrer ocorrências no raio selecionado...-->
+
+          <!--Inicie o GPS para varrer ocorrências no raio selecionado...-->
+      
         </div>
         <div id="listaRadarProximidade" class="lista-radar-box"></div>
       </div>
@@ -137,18 +142,18 @@
       <div class="card">
         <h2>Cadastrar Código Individual</h2>
         <label for="novoCodigo">Código / Sigla:</label>
-        <input type="text" id="novoCodigo" placeholder="Ex: C-01, POSTE-DAN, FIO-BAIXO...">
+        <input type="text" id="novoCodigo" placeholder="Ex: DM03-Dormente ausente, DORMENTE DE MADEIRA AUSENTE...">
 
         <label for="novaDescricao" class="label-espaco">Descrição / Ação para a Equipe:</label>
-        <textarea id="novaDescricao" rows="2" placeholder="Ex: Realizar poda preventiva e tensionar cabo..."></textarea>
+        <textarea id="novaDescricao" rows="2" placeholder="Ex: Realizar a troca do dormente..."></textarea>
 
         <button class="btn-full btn-verde" onclick="adicionarAoCatalogo()">Salvar Código</button>
       </div>
 
       <div class="card">
         <h3>Importação em Massa (70+ Códigos)</h3>
-        <p class="subtitulo">Cole sua lista abaixo usando <strong>ponto e vírgula (;)</strong> para separar o código da descrição (um por linha):</p>
-        <textarea id="textoImportacaoMassa" rows="5" placeholder="COD-01; Trocar isolador danificado\&#10;COD-02; Realizar poda de galhos próximos à rede\&#10;COD-03; Reapertar ferragem do poste"></textarea>
+        <p class="subtitulo">Cole sua lista usando <strong>ponto e vírgula (;)</strong> para separar o código da descrição (um por linha):</p>
+        <textarea id="textoImportacaoMassa" rows="5" placeholder="COD-01; Trocar o dormente danificado&#10;COD-02; Realizar a substituição do dormente&#10;COD-03; Verificar dormente danificado"></textarea>
         <button id="btnImportarMassa" class="btn-full btn-ciano" onclick="importarEmMassa()">Importar Todos os Códigos</button>
       </div>
 <div class="card">
@@ -157,57 +162,7 @@
       </div>
     </div>
   </div>
-<!-- Carrega o Firebase direto do seu próprio servidor Hosting (nunca dá 404) -->
-<script src="/__/firebase/11.0.1/firebase-app-compat.js"></script>
-<script src="/__/firebase/11.0.1/firebase-auth-compat.js"></script>
-<script src="/__/firebase/init.js"></script>
-<script>
-  // Inicializa a autenticação usando as configurações automáticas do seu projeto
-  const auth = firebase.auth();
-
-  // Verifica se o usuário já está logado
-  auth.onAuthStateChanged((user) => {
-    if (user) {
-      document.getElementById('telaLogin').style.display = 'none';
-      document.getElementById('appPrincipal').style.display = 'block';
-      document.getElementById('usuarioLogadoNome').textContent = user.email;
-    } else {
-      document.getElementById('telaLogin').style.display = 'block';
-      document.getElementById('appPrincipal').style.display = 'none';
-    }
-  });
-
-  // Função do botão Entrar
-  function fazerLogin() {
-    const email = document.getElementById('inputEmail').value.trim();
-    const senha = document.getElementById('inputSenha').value;
-    const erroEl = document.getElementById('erroLogin');
-    erroEl.style.display = 'none';
-
-    if (!email || !senha) {
-      erroEl.textContent = "Preencha o e-mail e a senha.";
-      erroEl.style.display = 'block';
-      return;
-    }
-
-    auth.signInWithEmailAndPassword(email, senha)
-      .catch((error) => {
-        erroEl.textContent = "Erro ao entrar: " + error.message;
-        erroEl.style.display = 'block';
-      });
-  }
-
-  // Função do botão Sair
-  function fazerLogout() {
-    auth.signOut();
-  }
-</script>
-  <!-- Os scripts carregam como módulo -->
-    <script type="module" src="js/firebase-config.js"></script>
-    <script type="module" src="js/gps-mapa.js"></script>
-    <script type="module" src="js/app.js"></script>
-
-
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
 

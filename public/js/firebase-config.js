@@ -1,7 +1,6 @@
 import { initializeApp } from "https://gstatic.com";
 import { getFirestore } from "https://gstatic.com";
-import { getAuth } from "https://gstatic.com";
-
+import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyClPd-Ce0N59KVxAUJH8CZBedYp_hPYsO4",
   authDomain: "ronda-de-trecho.firebaseapp.com",
@@ -13,7 +12,5 @@ const firebaseConfig = {
 };
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-
 export const db = getFirestore(app);
 export const auth = getAuth(app);

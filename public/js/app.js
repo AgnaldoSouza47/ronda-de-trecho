@@ -1,422 +1,229 @@
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
-import { db, auth } from "./firebase-config.js";
 import { collection, addDoc, deleteDoc, onSnapshot, doc, updateDoc, query, orderBy, serverTimestamp, writeBatch } from "https://gstatic.com";
+import { db, auth } from "./firebase-config.js";
 import { calcularDistancia, formatarDistancia, formatarTempo, limparTrilhaMapa, atualizarTrilhaNoMapa, atualizarPinosNoMapa, ativarSomRadar, fecharAlertaRadar, verificarProximidadePontos } from "./gps-mapa.js";
 
+const $ = (id) => document.getElementById(id);
 const catalogoCol = collection(db, "catalogo_codigos");
 const ocorrenciasCol = collection(db, "ocorrencias_gps");
 
-let nomeUsuarioAtual = "Operador";
-let catalogoCache = [];
-let ocorrenciasCache = [];
-let unsubCatalogo = null;
-let unsubOcorrencias = null;
+let nomeUsuario = "Operador", catalogoCache = [], ocorrenciasCache = [];
+let unsubCat = null, unsubOcor = null, watchId = null, timerId = null;
+let inicioTs = null, ultimoPonto = null, posAtual = null, distTotal = 0, pausado = false;
 
-// Estado do percurso
-let watchId = null;
-let timerInterval = null;
-let inicioTimestamp = null;
-let segundosDecorridos = 0;
-let ultimoPonto = null;
-let posicaoAtual = null;
-let distanciaTotalMetros = 0;
-let pausado = false;
+const formatarNome = (u) => u.displayName || u.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, l => l.toUpperCase());
 
-// Expõe funções de áudio/alerta do módulo gps-mapa para o HTML
-window.ativarSomRadar = ativarSomRadar;
-window.fecharAlertaRadar = fecharAlertaRadar;
-window.atualizarRadarManual = function() {
-  if (posicaoAtual) verificarProximidadePontos(posicaoAtual, ocorrenciasCache, true);
+window.fazerLogin = async () => {
+  const email = $("inputEmail").value.trim(), senha = $("inputSenha").value;
+  const erro = $("erroLogin"), btn = $("btnEntrar");
+  if (!email || !senha) return (erro.innerText = "Preencha e-mail e senha.", erro.style.display = "block");
+  btn.disabled = true; btn.innerText = "Verificando..."; erro.style.display = "none";
+  try { await signInWithEmailAndPassword(auth, email, senha); }
+  catch { erro.innerText = "E-mail ou senha inválidos."; erro.style.display = "block"; }
+  finally { btn.disabled = false; btn.innerText = "Entrar no Sistema"; }
 };
-// =========================================================================
-// 1. AUTENTICAÇÃO E NOME DO OPERADOR LOGADO
-// =========================================================================
-function obterNomeFormatado(user) {
-  if (user.displayName) return user.displayName;
-  const prefixo = user.email.split("@")[0];
-  return prefixo
-    .replace(/[._-]/g, " ")
-    .replace(/\b\w/g, letra => letra.toUpperCase());
-}
 
-window.fazerLogin = async function() {
-  const email = document.getElementById("inputEmail").value.trim();
-  const senha = document.getElementById("inputSenha").value;
-  const erroBox = document.getElementById("erroLogin");
-  const btn = document.getElementById("btnEntrar");
-
-  if (!email || !senha) {
-    erroBox.innerText = "Preencha o e-mail e a senha.";
-    erroBox.style.display = "block";
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerText = "Verificando...";
-  erroBox.style.display = "none";
- try {
-    await signInWithEmailAndPassword(auth, email, senha);
-  } catch (e) {
-    erroBox.innerText = "E-mail ou senha inválidos.";
-    erroBox.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "Entrar no Sistema";
-  }
-};
-window.fazerLogout = async function() {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  if (timerInterval !== null) clearInterval(timerInterval);
+window.fazerLogout = async () => {
+  if (watchId) navigator.geolocation.clearWatch(watchId);
+  if (timerId) clearInterval(timerId);
   await signOut(auth);
 };
 
 onAuthStateChanged(auth, (user) => {
-  if (user) {
-    nomeUsuarioAtual = obterNomeFormatado(user);
-    document.getElementById("telaLogin").style.display = "none";
-    document.getElementById("appPrincipal").style.display = "block";
-    document.getElementById("usuarioLogadoNome").innerText = nomeUsuarioAtual;
-    iniciarEscutaBancoDados();
-  } else {
-    document.getElementById("appPrincipal").style.display = "none";
-    document.getElementById("telaLogin").style.display = "block";
-    if (unsubCatalogo) unsubCatalogo();
-    if (unsubOcorrencias) unsubOcorrencias();
-  }
+  $("telaLogin").style.display = user ? "none" : "block";
+  $("appPrincipal").style.display = user ? "block" : "none";
+  if (user) { nomeUsuario = formatarNome(user); $("usuarioLogadoNome").innerText = nomeUsuario; iniciarEscutaBanco(); }
+  else { unsubCat?.(); unsubOcor?.(); }
 });
-// =========================================================================
-// 2. NAVEGAÇÃO E CATÁLOGO DE CÓDIGOS
-// =========================================================================
-window.trocarAba = function(aba) {
-  document.getElementById("secaoCampo").style.display = aba === "campo" ? "block" : "none";
-  document.getElementById("secaoCatalogo").style.display = aba === "catalogo" ? "block" : "none";
-  document.getElementById("tabCampo").classList.toggle("ativa", aba === "campo");
-  document.getElementById("tabCatalogo").classList.toggle("ativa", aba === "catalogo");
+
+window.trocarAba = (aba) => {
+  $("secaoCampo").style.display = aba === "campo" ? "block" : "none";
+  $("secaoCatalogo").style.display = aba === "catalogo" ? "block" : "none";
+  $("tabCampo").classList.toggle("ativa", aba === "campo");
+  $("tabCatalogo").classList.toggle("ativa", aba === "catalogo");
 };
 
-window.adicionarAoCatalogo = async function() {
-  const codigo = document.getElementById("novoCodigo").value.trim().toUpperCase();
-  const descricao = document.getElementById("novaDescricao").value.trim();
-
-  if (!codigo || !descricao) {
-    return alert("Preencha o código e a descrição de atuação.");
-  }
-
+window.adicionarAoCatalogo = async () => {
+  const codigo = $("novoCodigo").value.trim().toUpperCase(), descricao = $("novaDescricao").value.trim();
+  if (!codigo || !descricao) return alert("Preencha o código e a descrição.");
   try {
     await addDoc(catalogoCol, { codigo, descricao, criadoEm: serverTimestamp() });
-    document.getElementById("novoCodigo").value = "";
-    document.getElementById("novaDescricao").value = "";
+    $("novoCodigo").value = ""; $("novaDescricao").value = "";
     alert(`Código "${codigo}" salvo!`);
-  } catch (e) {
-    alert("Erro ao salvar: " + e.message);
-  }
+  } catch (e) { alert("Erro ao salvar: " + e.message); }
 };
-window.importarEmMassa = async function() {
-  const texto = document.getElementById("textoImportacaoMassa").value.trim();
-  if (!texto) return alert("Cole a lista de códigos e descrições primeiro.");
 
-  const linhas = texto.split("\n");
-  const batch = writeBatch(db);
-  let contador = 0;
-
+window.importarEmMassa = async () => {
+  const linhas = $("textoImportacaoMassa").value.trim().split("\n"), batch = writeBatch(db);
+  let total = 0;
   for (const linha of linhas) {
-    if (!linha.trim()) continue;
-    const partes = linha.split(";");
-    if (partes.length < 2) continue;
-
-    const codigo = partes[0].trim().toUpperCase();
-    const descricao = partes.slice(1).join(";").trim();
-
-    if (codigo && descricao) {
-      const novoDocRef = doc(catalogoCol);
-      batch.set(novoDocRef, { codigo, descricao, criadoEm: serverTimestamp() });
-      contador++;
-    }
+    const [cod, ...desc] = linha.split(";");
+    const codigo = cod?.trim().toUpperCase(), descricao = desc.join(";").trim();
+    if (codigo && descricao) { batch.set(doc(catalogoCol), { codigo, descricao, criadoEm: serverTimestamp() }); total++; }
   }
-
-  if (contador === 0) {
-    return alert("Nenhuma linha válida encontrada. Use o formato: CODIGO; Descrição da atuação");
-  }
- const btn = document.getElementById("btnImportarMassa");
-  btn.disabled = true;
-  btn.innerText = `Importando ${contador} códigos...`;
-
-  try {
-    await batch.commit();
-    document.getElementById("textoImportacaoMassa").value = "";
-    alert(`${contador} códigos importados com sucesso!`);
-  } catch (e) {
-    alert("Erro na importação: " + e.message);
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "Importar Todos os Códigos";
-  }
+  if (!total) return alert("Nenhuma linha válida. Use: CODIGO; Descrição");
+  const btn = $("btnImportarMassa"); btn.disabled = true; btn.innerText = `Importando ${total}...`;
+  try { await batch.commit(); $("textoImportacaoMassa").value = ""; alert(`${total} códigos importados!`); }
+  catch (e) { alert("Erro na importação: " + e.message); }
+  finally { btn.disabled = false; btn.innerText = "Importar Todos os Códigos"; }
 };
 
-window.excluirDoCatalogo = async function(id, codigo) {
-  if (!confirm(`Remover o código "${codigo}" do catálogo?`)) return;
-  await deleteDoc(doc(db, "catalogo_codigos", id));
+window.excluirDoCatalogo = async (id, codigo) => {
+  if (confirm(`Remover "${codigo}" do catálogo?`)) await deleteDoc(doc(db, "catalogo_codigos", id));
 };
 
-window.mostrarPreviaDescricao = function() {
-  const idSelecionado = document.getElementById("selectCodigo").value;
-  const previa = document.getElementById("previaDescricao");
-  const item = catalogoCache.find(c => c.id === idSelecionado);
-
-  if (item) {
-    previa.style.display = "block";
-    previa.innerHTML = `<strong>Ação para a equipe (${item.codigo}):</strong> ${item.descricao}`;
-  } else {
-    previa.style.display = "none";
-  }
+window.mostrarPreviaDescricao = () => {
+  const item = catalogoCache.find(c => c.id === $("selectCodigo").value), previa = $("previaDescricao");
+  previa.style.display = item ? "block" : "none";
+  if (item) previa.innerHTML = `<strong>Ação (${item.codigo}):</strong> ${item.descricao}`;
 };
-// =========================================================================
-// 3. CONTROLE DE PERCURSO GPS
-// =========================================================================
-window.iniciarOuRetomar = function() {
+
+const obterKmAtual = () => (parseFloat($("kmInicial")?.value) || 0) + ((distTotal / 1000) * (Number($("sentidoVia")?.value) || 1));
+const formatarKm = (km) => `KM ${km.toFixed(3).replace(".", ",")}`;
+
+window.ativarSomRadar = ativarSomRadar;
+window.fecharAlertaRadar = fecharAlertaRadar;
+window.atualizarRadarManual = () => posAtual && verificarProximidadePontos(posAtual, ocorrenciasCache, true);
+
+window.iniciarOuRetomar = () => {
   if (!("geolocation" in navigator)) return alert("GPS não suportado.");
-
   if (!pausado) {
-    distanciaTotalMetros = 0;
-    segundosDecorridos = 0;
-    inicioTimestamp = Date.now();
-    limparTrilhaMapa();
-
-    timerInterval = setInterval(() => {
-      segundosDecorridos = Math.floor((Date.now() - inicioTimestamp) / 1000);
-      document.getElementById("tempoDisplay").innerText = formatarTempo(segundosDecorridos);
-    }, 1000);
+    distTotal = 0; inicioTs = Date.now(); limparTrilhaMapa();
+    if ($("kmAtualDisplay")) $("kmAtualDisplay").innerText = formatarKm(obterKmAtual());
+    timerId = setInterval(() => $("tempoDisplay").innerText = formatarTempo(Math.floor((Date.now() - inicioTs) / 1000)), 1000);
   }
-  ultimoPonto = null;
-  pausado = false;
- document.getElementById("status").innerText = "Rastreando...";
-  document.getElementById("btnIniciar").disabled = true;
-  document.getElementById("btnIniciar").innerText = "Iniciar";
-  document.getElementById("btnPausar").disabled = false;
-  document.getElementById("btnFinalizar").disabled = false;
+  ultimoPonto = null; pausado = false;
+  $("status").innerText = "Rastreando...";
+  $("btnIniciar").disabled = true; $("btnIniciar").innerText = "Iniciar";
+  $("btnPausar").disabled = false; $("btnFinalizar").disabled = false;
+  if ($("kmInicial")) $("kmInicial").disabled = true;
+  if ($("sentidoVia")) $("sentidoVia").disabled = true;
 
   watchId = navigator.geolocation.watchPosition(
-    (pos) => {
-      const { latitude, longitude, accuracy } = pos.coords;
-      if (accuracy > 35 && ultimoPonto !== null) return;
-
-      posicaoAtual = { lat: latitude, lon: longitude };
-      document.getElementById("coordAtual").innerText = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-
-      verificarProximidadePontos(posicaoAtual, ocorrenciasCache);
-
-      if (ultimoPonto === null) {
-        ultimoPonto = posicaoAtual;
-        atualizarTrilhaNoMapa(latitude, longitude, true, nomeUsuarioAtual, ocorrenciasCache);
+    ({ coords: { latitude: lat, longitude: lon, accuracy } }) => {
+      if (accuracy > 35 && ultimoPonto) return;
+      posAtual = { lat, lon };
+      $("coordAtual").innerText = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      verificarProximidadePontos(posAtual, ocorrenciasCache);
+      const trecho = ultimoPonto ? calcularDistancia(ultimoPonto.lat, ultimoPonto.lon, lat, lon) : 0;
+      const moveu = !ultimoPonto || (trecho >= 1.5 && trecho <= 30);
+      if (moveu) {
+        distTotal += trecho; ultimoPonto = posAtual;
+        $("distanciaDisplay").innerText = formatarDistancia(distTotal);
+        if ($("kmAtualDisplay")) $("kmAtualDisplay").innerText = formatarKm(obterKmAtual());
       }
-       else {
-        const trecho = calcularDistancia(ultimoPonto.lat, ultimoPonto.lon, latitude, longitude);
-        if (trecho > 2) {
-          distanciaTotalMetros += trecho;
-          ultimoPonto = posicaoAtual;
-          document.getElementById("distanciaDisplay").innerText = formatarDistancia(distanciaTotalMetros);
-          atualizarTrilhaNoMapa(latitude, longitude, true, nomeUsuarioAtual, ocorrenciasCache);
-        } else {
-          atualizarTrilhaNoMapa(latitude, longitude, false, nomeUsuarioAtual, ocorrenciasCache);
-        }
-      }
+      atualizarTrilhaNoMapa(lat, lon, moveu, nomeUsuario, ocorrenciasCache);
     },
-    (err) => { document.getElementById("status").innerText = "Erro GPS: " + err.message; },
+    (err) => $("status").innerText = "Erro GPS: " + err.message,
     { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
   );
 };
-window.pausarPercurso = function() {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  watchId = null;
-  pausado = true;
-  ultimoPonto = null;
 
-  document.getElementById("status").innerText = "Pausado (tempo correndo)";
-  document.getElementById("btnIniciar").disabled = false;
-  document.getElementById("btnIniciar").innerText = "Retomar";
-  document.getElementById("btnPausar").disabled = true;
+window.pausarPercurso = () => {
+  if (watchId) navigator.geolocation.clearWatch(watchId);
+  watchId = null; pausado = true; ultimoPonto = null;
+  $("status").innerText = "Pausado (tempo correndo)";
+  $("btnIniciar").disabled = false; $("btnIniciar").innerText = "Retomar";
+  $("btnPausar").disabled = true;
 };
 
-window.finalizarPercurso = function() {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  if (timerInterval !== null) clearInterval(timerInterval);
-  watchId = null;
-  timerInterval = null;
-  pausado = false;
-  ultimoPonto = null;
-
-  document.getElementById("status").innerText = "Finalizado";
-  document.getElementById("btnIniciar").disabled = false;
-  document.getElementById("btnIniciar").innerText = "Iniciar";
-  document.getElementById("btnPausar").disabled = true;
-  document.getElementById("btnFinalizar").disabled = true;
+window.finalizarPercurso = () => {
+  if (watchId) navigator.geolocation.clearWatch(watchId);
+  if (timerId) clearInterval(timerId);
+  watchId = timerId = ultimoPonto = null; pausado = false;
+  $("status").innerText = "Finalizado";
+  $("btnIniciar").disabled = false; $("btnIniciar").innerText = "Iniciar";
+  $("btnPausar").disabled = true; $("btnFinalizar").disabled = true;
+  if ($("kmInicial")) $("kmInicial").disabled = false;
+  if ($("sentidoVia")) $("sentidoVia").disabled = false;
 };
 
-// =========================================================================
-// 4. OCORRÊNCIAS EM TEMPO REAL E EXPORTAÇÃO CSV
-// ========================================================================
+function iniciarEscutaBanco() {
+  unsubCat = onSnapshot(query(catalogoCol, orderBy("codigo", "asc")), (snap) => {
+    catalogoCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    $("totalCatalogo").innerText = catalogoCache.length;
+    $("listaCatalogo").innerHTML = catalogoCache.length
+      ? catalogoCache.map(i => `<div class="catalogo-item"><div><strong>${i.codigo}</strong><div class="catalogo-desc">${i.descricao}</div></div><button type="button" class="btn-excluir" onclick="excluirDoCatalogo('${i.id}','${i.codigo}')">Excluir</button></div>`).join("")
+      : "Nenhum código cadastrado.";
+    const sel = $("selectCodigo"), val = sel.value;
+    sel.innerHTML = `<option value="">-- Escolha um código (${catalogoCache.length}) --</option>` +
+      catalogoCache.map(i => `<option value="${i.id}">${i.codigo} - ${i.descricao.slice(0, 40)}...</option>`).join("");
+    sel.value = val; mostrarPreviaDescricao();
+  });
 
-
-function iniciarEscutaBancoDados() {
-unsubCatalogo = onSnapshot(query(catalogoCol, orderBy("codigo", "asc")), (snapshot) => {
-catalogoCache = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-document.getElementById("totalCatalogo").innerText = catalogoCache.length;
-const listaCat = document.getElementById("listaCatalogo");
-listaCat.innerHTML = catalogoCache.length === 0
-? "Nenhum código cadastrado."
-: catalogoCache.map(item => <div class="catalogo-item"> <div> <strong>${item.codigo}</strong> <div class="catalogo-desc">${item.descricao}</div> </div> <button class="btn-excluir" onclick="excluirDoCatalogo('${item.id}', '${item.codigo}')">Excluir</button> </div>).join("");
-const select = document.getElementById("selectCodigo");
-const valorAtual = select.value;
-select.innerHTML = <option value="">-- Escolha um código (${catalogoCache.length} disponíveis) --</option> +
-catalogoCache.map(item => <option value="${item.id}">${item.codigo} - ${item.descricao.substring(0, 40)}...</option>).join("");
-select.value = valorAtual;
-mostrarPreviaDescricao();
-});
-unsubOcorrencias = onSnapshot(query(ocorrenciasCol, orderBy("criadoEm", "desc")), (snapshot) => {
-ocorrenciasCache = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-renderizarListaSinais();
-atualizarPinosNoMapa(ocorrenciasCache);
-if (posicaoAtual) verificarProximidadePontos(posicaoAtual, ocorrenciasCache, true);
-});
+  unsubOcor = onSnapshot(query(ocorrenciasCol, orderBy("criadoEm", "desc")), (snap) => {
+    ocorrenciasCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderizarListaSinais(); atualizarPinosNoMapa(ocorrenciasCache);
+    if (posAtual) verificarProximidadePontos(posAtual, ocorrenciasCache, true);
+  });
 }
-window.salvarSinalNoBanco = async function() {
-const idCatalogo = document.getElementById("selectCodigo").value;
-const obsLocal = document.getElementById("obsLocal").value.trim();
-if (!idCatalogo) return alert("Selecione um código cadastrado antes de gravar.");
-if (!posicaoAtual) return alert("Inicie o percurso para obter sua posição GPS atual.");
-const itemCat = catalogoCache.find(c => c.id === idCatalogo);
-try {
-await addDoc(ocorrenciasCol, {
-codigo: itemCat.codigo,
-descricaoAcao: itemCat.descricao,
-observacaoLocal: obsLocal,
-lat: posicaoAtual.lat,
-lon: posicaoAtual.lon,
-distanciaNoMomento: formatarDistancia(distanciaTotalMetros),
-status: "PENDENTE",
-registradoPor: nomeUsuarioAtual,
-dataRegistro: new Date().toLocaleString("pt-BR"),
-criadoEm: serverTimestamp(),
-corrigidoEm: null,
-corrigidoPor: null
-});
 
- document.getElementById("obsLocal").value = "";
-    alert('Ocorrência "' + itemCat.codigo + '" registrada por ' + nomeUsuarioAtual + '!');
-  } catch (e) {
-    alert("Erro ao salvar: " + e.message);
+window.salvarSinalNoBanco = async () => {
+  const itemCat = catalogoCache.find(c => c.id === $("selectCodigo").value);
+  if (!itemCat) return alert("Selecione um código antes de gravar.");
+  if (!posAtual) return alert("Inicie o percurso para obter o GPS.");
+  const kmRegistro = formatarKm(obterKmAtual());
+  try {
+    await addDoc(ocorrenciasCol, {
+      codigo: itemCat.codigo, descricaoAcao: itemCat.descricao, observacaoLocal: $("obsLocal").value.trim(),
+      kmVia: kmRegistro, lat: posAtual.lat, lon: posAtual.lon, distanciaNoMomento: formatarDistancia(distTotal),
+      status: "PENDENTE", registradoPor: nomeUsuario, dataRegistro: new Date().toLocaleString("pt-BR"),
+      criadoEm: serverTimestamp(), corrigidoEm: null, corrigidoPor: null
+    });
+    $("obsLocal").value = "";
+    alert(`Ocorrência "${itemCat.codigo}" registrada no ${kmRegistro}!`);
+  } catch (e) { alert("Erro ao salvar: " + e.message); }
+};
+
+window.marcarComoCorrigido = async (id, codigo) => {
+  if (confirm(`Confirmar conclusão para "${codigo}"?`)) {
+    await updateDoc(doc(db, "ocorrencias_gps", id), { status: "CORRIGIDO", corrigidoEm: new Date().toLocaleString("pt-BR"), corrigidoPor: nomeUsuario });
   }
 };
 
-window.marcarComoCorrigido = async function(idDocumento, codigo) {
-  if (!confirm('Confirmar que ' + nomeUsuarioAtual + ' concluiu a atuação para "' + codigo + '"?')) return;
+window.renderizarListaSinais = () => {
+  const filtro = $("filtroStatus").value;
+  const busca = $("buscaCodigo").value.trim().toUpperCase();
+  const filtrados = ocorrenciasCache.filter(i =>
+    (filtro === "TODOS" || i.status === filtro) &&
+    (!busca || i.codigo.includes(busca) || i.descricaoAcao.toUpperCase().includes(busca) || (i.kmVia && i.kmVia.toUpperCase().includes(busca)))
+  );
 
-  await updateDoc(doc(db, "ocorrencias_gps", idDocumento), {
-    status: "CORRIGIDO",
-    corrigidoEm: new Date().toLocaleString("pt-BR"),
-    corrigidoPor: nomeUsuarioAtual
-  });
+  $("listaSinais").innerHTML = filtrados.length ? filtrados.map(i => {
+    const ok = i.status === "CORRIGIDO";
+    const urlMaps = `https://google.com{i.lat},${i.lon}`;
+    return `<div class="card-sinal ${ok ? "corrigido" : "pendente"}">
+      <div class="card-header">
+        <strong>${i.codigo} ${i.kmVia ? `(${i.kmVia})` : ""}</strong>
+        <span class="badge">${i.status}</span>
+      </div>
+      <div><strong>Atuação:</strong> ${i.descricaoAcao}</div>
+      <div><strong>Coordenadas:</strong> ${i.lat.toFixed(6)}, ${i.lon.toFixed(6)} (${i.distanciaNoMomento})</div>
+      ${i.observacaoLocal ? `<div><strong>Referência:</strong> ${i.observacaoLocal}</div>` : ""}
+      <div><small>Por: ${i.registradoPor || "-"} em ${i.dataRegistro || "-"}</small></div>
+      ${ok ? `<div style="color:#198754;margin-top:4px;"><strong>Corrigido por:</strong> ${i.corrigidoPor || "Equipe"} em ${i.corrigidoEm}</div>` : ""}
+      <div class="card-acoes">
+        <a href="${urlMaps}" target="_blank" class="btn-rota">Abrir Rota no GPS</a>
+        ${!ok ? `<button type="button" class="btn-corrigir" onclick="marcarComoCorrigido('${i.id}','${i.codigo}')">Marcar Defeito Corrigido</button>` : ""}
+      </div>
+    </div>`;
+  }).join("") : "Nenhuma ocorrência encontrada.";
 };
 
-window.renderizarListaSinais = function() {
-  const filtro = document.getElementById("filtroStatus").value;
-  const busca = document.getElementById("buscaCodigo").value.trim().toUpperCase();
-  const container = document.getElementById("listaSinais");
+window.exportarCSV = () => {
+  if (!ocorrenciasCache.length) return alert("Não há ocorrências para exportar.");
+  const cab = ["Codigo", "KM Via", "Atuacao", "Referencia", "Status", "Lat", "Lon", "Distancia", "Data Reg", "Registrado Por", "Data Corr", "Corrigido Por", "Maps"];
+  const linhas = ocorrenciasCache.map(i => [
+    i.codigo, i.kmVia || "", i.descricaoAcao, i.observacaoLocal || "", i.status, i.lat.toFixed(6), i.lon.toFixed(6),
+    i.distanciaNoMomento, i.dataRegistro || "", i.registradoPor || "", i.corrigidoEm || "", i.corrigidoPor || "",
+    `https://google.com{i.lat},${i.lon}`
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"));
 
-  const filtrados = ocorrenciasCache.filter(item => {
-    const bateStatus = filtro === "TODOS" || item.status === filtro;
-    const bateBusca = !busca || item.codigo.includes(busca) || item.descricaoAcao.toUpperCase().includes(busca);
-    return bateStatus && bateBusca;
+  const blob = new Blob(["\uFEFF" + [cab.join(";"), ...linhas].join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(blob),
+    download: `relatorio_ocorrencias_${new Date().toISOString().slice(0, 10)}.csv`
   });
-
-  if (filtrados.length === 0) {
-    container.innerHTML = "Nenhuma ocorrência encontrada.";
-    return;
-  }
-
-  container.innerHTML = filtrados.map(item => {
-    const isCorrigido = item.status === "CORRIGIDO";
-    const linkGoogleMaps = 'https://google.com' + item.lat + ',' + item.lon;
-
-    const htmlReferencia = item.observacaoLocal
-      ? '<div><strong>Referência:</strong> ' + item.observacaoLocal + '</div>'
-      : '';
-
-    const htmlCorrigido = isCorrigido
-      ? '<div style="color:#28a745; margin-top:4px;"><strong>Corrigido por:</strong> ' + (item.corrigidoPor || 'Equipe') + ' em ' + item.corrigidoEm + '</div>'
-      : '';
-
-    const htmlBotaoCorrigir = !isCorrigido
-      ? '<button class="btn-corrigir" onclick="marcarComoCorrigido(\'' + item.id + '\', \'' + item.codigo + '\')">Marcar Defeito Corrigido</button>'
-      : '';
-
-    return '<div class="card-sinal ' + (isCorrigido ? 'corrigido' : 'pendente') + '">' +
-      '<div class="card-header">' +
-        '<strong>' + item.codigo + '</strong>' +
-        '<span class="badge">' + item.status + '</span>' +
-      '</div>' +
-      '<div><strong>Atuação necessária:</strong> ' + item.descricaoAcao + '</div>' +
-      '<div><strong>Coordenadas:</strong> ' + item.lat.toFixed(6) + ', ' + item.lon.toFixed(6) + ' (' + item.distanciaNoMomento + ')</div>' +
-      htmlReferencia +
-      '<div><small>Registrado por: ' + (item.registradoPor || '-') + ' em ' + (item.dataRegistro || '-') + '</small></div>' +
-      htmlCorrigido +
-      '<div class="card-acoes">' +
-        '<a href="' + linkGoogleMaps + '" target="_blank" class="btn-rota">Abrir Rota no GPS</a>' +
-        htmlBotaoCorrigir +
-      '</div>' +
-    '</div>';
-  }).join("");
+  a.click();
+  URL.revokeObjectURL(a.href);
 };
-
-window.exportarCSV = function() {
-  if (ocorrenciasCache.length === 0) {
-    return alert("Não há ocorrências registradas para exportar.");
-  }
-
-  const cabecalho = [
-    "Codigo", "Atuacao Necessaria", "Referencia Local", "Status",
-    "Latitude", "Longitude", "Distancia Trajeto", "Data Registro",
-    "Registrado Por", "Data Correcao", "Corrigido Por", "Link Google Maps"
-  ];
-
-  const linhas = ocorrenciasCache.map(item => {
-    const linkMaps = 'https://google.com' + item.lat + ',' + item.lon;
-    const campos = [
-      item.codigo,
-      item.descricaoAcao,
-      item.observacaoLocal || "",
-      item.status,
-      item.lat.toFixed(6),
-      item.lon.toFixed(6),
-      item.distanciaNoMomento,
-      item.dataRegistro || "",
-      item.registradoPor || "",
-      item.corrigidoEm || "",
-      item.corrigidoPor || "",
-      linkMaps
-    ];
-    return campos.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";");
-  });
-
-  const conteudoCSV = "\uFEFF" + [cabecalho.join(";"), ...linhas].join("\n");
-  const blob = new Blob([conteudoCSV], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  const dataHoje = new Date().toISOString().slice(0, 10);
-  link.download = 'relatorio_ocorrencias_gps_' + dataHoje + '.csv';
-  link.click();
-  URL.revokeObjectURL(url);
-};
-window.iniciarOuRetomar = iniciarOuRetomar;
-window.trocarAba = trocarAba;
-window.salvarSinalNoBanco = salvarSinalNoBanco;
-
-
-
-
-
-
-
-
-
