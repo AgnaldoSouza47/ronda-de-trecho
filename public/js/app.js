@@ -1,9 +1,22 @@
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
-import { collection, addDoc, deleteDoc, onSnapshot, doc, updateDoc, query, orderBy, serverTimestamp, writeBatch } from "https://gstatic.com";
-import { db, auth } from "./firebase-config.js";
-import { calcularDistancia, formatarDistancia, formatarTempo, limparTrilhaMapa, atualizarTrilhaNoMapa, atualizarPinosNoMapa, ativarSomRadar, fecharAlertaRadar, verificarProximidadePontos } from "./gps-mapa.js";
+import { auth, db } from "./firebase-config.js";
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://gstatic.com";
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  onSnapshot,
+  doc,
+  updateDoc,
+  deleteDoc
+} from "https://gstatic.com";
 
-const $ = (id) => document.getElementById(id);
+
 const catalogoCol = collection(db, "catalogo_codigos");
 const ocorrenciasCol = collection(db, "ocorrencias_gps");
 
@@ -12,16 +25,41 @@ let unsubCat = null, unsubOcor = null, watchId = null, timerId = null;
 let inicioTs = null, ultimoPonto = null, posAtual = null, distTotal = 0, pausado = false;
 
 const formatarNome = (u) => u.displayName || u.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, l => l.toUpperCase());
-
+const $ = (id) => document.getElementById(id);
 window.fazerLogin = async () => {
-  const email = $("inputEmail").value.trim(), senha = $("inputSenha").value;
-  const erro = $("erroLogin"), btn = $("btnEntrar");
-  if (!email || !senha) return (erro.innerText = "Preencha e-mail e senha.", erro.style.display = "block");
-  btn.disabled = true; btn.innerText = "Verificando..."; erro.style.display = "none";
-  try { await signInWithEmailAndPassword(auth, email, senha); }
-  catch { erro.innerText = "E-mail ou senha inválidos."; erro.style.display = "block"; }
-  finally { btn.disabled = false; btn.innerText = "Entrar no Sistema"; }
+  const email = $("inputEmail").value.trim();
+  const senha = $("inputSenha").value;
+  const erro = $("erroLogin");
+  const btn = $("btnEntrar");
+
+  if (!email || !senha) {
+    erro.innerText = "Preencha e-mail e senha.";
+    erro.style.display = "block";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Verificando...";
+  erro.style.display = "none";
+
+  try {
+    await signInWithEmailAndPassword(auth, email, senha);
+  } catch (e) {
+    console.error("Erro no login:", e.code, e.message);
+    erro.innerText = "E-mail ou senha inválidos.";
+    erro.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Entrar no Sistema";
+  }
 };
+
+$("btnEntrar")?.addEventListener("click", window.fazerLogin);
+$("inputSenha")?.addEventListener("keyup", (event) => {
+  if (event.key === "Enter") {
+    window.fazerLogin();
+  }
+});
 
 window.fazerLogout = async () => {
   if (watchId) navigator.geolocation.clearWatch(watchId);
@@ -32,8 +70,14 @@ window.fazerLogout = async () => {
 onAuthStateChanged(auth, (user) => {
   $("telaLogin").style.display = user ? "none" : "block";
   $("appPrincipal").style.display = user ? "block" : "none";
-  if (user) { nomeUsuario = formatarNome(user); $("usuarioLogadoNome").innerText = nomeUsuario; iniciarEscutaBanco(); }
-  else { unsubCat?.(); unsubOcor?.(); }
+  if (user) {
+    nomeUsuario = formatarNome(user);
+    $("usuarioLogadoNome").innerText = nomeUsuario;
+    iniciarEscutaBanco();
+  } else {
+    unsubCat?.();
+    unsubOcor?.();
+  }
 });
 
 window.trocarAba = (aba) => {
@@ -44,36 +88,59 @@ window.trocarAba = (aba) => {
 };
 
 window.adicionarAoCatalogo = async () => {
-  const codigo = $("novoCodigo").value.trim().toUpperCase(), descricao = $("novaDescricao").value.trim();
+  const codigo = $("novoCodigo").value.trim().toUpperCase();
+  const descricao = $("novaDescricao").value.trim();
   if (!codigo || !descricao) return alert("Preencha o código e a descrição.");
   try {
     await addDoc(catalogoCol, { codigo, descricao, criadoEm: serverTimestamp() });
-    $("novoCodigo").value = ""; $("novaDescricao").value = "";
+    $("novoCodigo").value = "";
+    $("novaDescricao").value = "";
     alert(`Código "${codigo}" salvo!`);
-  } catch (e) { alert("Erro ao salvar: " + e.message); }
+  } catch (e) {
+    alert("Erro ao salvar: " + e.message);
+  }
 };
-
 window.importarEmMassa = async () => {
-  const linhas = $("textoImportacaoMassa").value.trim().split("\n"), batch = writeBatch(db);
+  const linhas = $("textoImportacaoMassa").value.trim().split("\n");
+  const batch = writeBatch(db);
   let total = 0;
+
   for (const linha of linhas) {
     const [cod, ...desc] = linha.split(";");
-    const codigo = cod?.trim().toUpperCase(), descricao = desc.join(";").trim();
-    if (codigo && descricao) { batch.set(doc(catalogoCol), { codigo, descricao, criadoEm: serverTimestamp() }); total++; }
+    const codigo = cod?.trim().toUpperCase();
+    const descricao = desc.join(";").trim();
+    if (codigo && descricao) {
+      batch.set(doc(catalogoCol), { codigo, descricao, criadoEm: serverTimestamp() });
+      total++;
+    }
   }
+
   if (!total) return alert("Nenhuma linha válida. Use: CODIGO; Descrição");
-  const btn = $("btnImportarMassa"); btn.disabled = true; btn.innerText = `Importando ${total}...`;
-  try { await batch.commit(); $("textoImportacaoMassa").value = ""; alert(`${total} códigos importados!`); }
-  catch (e) { alert("Erro na importação: " + e.message); }
-  finally { btn.disabled = false; btn.innerText = "Importar Todos os Códigos"; }
+  const btn = $("btnImportarMassa");
+  btn.disabled = true;
+  btn.innerText = `Importando ${total}...`;
+
+  try {
+    await batch.commit();
+    $("textoImportacaoMassa").value = "";
+    alert(`${total} códigos importados!`);
+  } catch (e) {
+    alert("Erro na importação: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Importar Todos os Códigos";
+  }
 };
 
 window.excluirDoCatalogo = async (id, codigo) => {
-  if (confirm(`Remover "${codigo}" do catálogo?`)) await deleteDoc(doc(db, "catalogo_codigos", id));
+  if (confirm(`Remover "${codigo}" do catálogo?`)) {
+    await deleteDoc(doc(db, "catalogo_codigos", id));
+  }
 };
 
 window.mostrarPreviaDescricao = () => {
-  const item = catalogoCache.find(c => c.id === $("selectCodigo").value), previa = $("previaDescricao");
+  const item = catalogoCache.find(c => c.id === $("selectCodigo").value);
+  const previa = $("previaDescricao");
   previa.style.display = item ? "block" : "none";
   if (item) previa.innerHTML = `<strong>Ação (${item.codigo}):</strong> ${item.descricao}`;
 };
@@ -88,14 +155,19 @@ window.atualizarRadarManual = () => posAtual && verificarProximidadePontos(posAt
 window.iniciarOuRetomar = () => {
   if (!("geolocation" in navigator)) return alert("GPS não suportado.");
   if (!pausado) {
-    distTotal = 0; inicioTs = Date.now(); limparTrilhaMapa();
+    distTotal = 0;
+    inicioTs = Date.now();
+    limparTrilhaMapa();
     if ($("kmAtualDisplay")) $("kmAtualDisplay").innerText = formatarKm(obterKmAtual());
     timerId = setInterval(() => $("tempoDisplay").innerText = formatarTempo(Math.floor((Date.now() - inicioTs) / 1000)), 1000);
   }
-  ultimoPonto = null; pausado = false;
+  ultimoPonto = null;
+  pausado = false;
   $("status").innerText = "Rastreando...";
-  $("btnIniciar").disabled = true; $("btnIniciar").innerText = "Iniciar";
-  $("btnPausar").disabled = false; $("btnFinalizar").disabled = false;
+  $("btnIniciar").disabled = true;
+  $("btnIniciar").innerText = "Iniciar";
+  $("btnPausar").disabled = false;
+  $("btnFinalizar").disabled = false;
   if ($("kmInicial")) $("kmInicial").disabled = true;
   if ($("sentidoVia")) $("sentidoVia").disabled = true;
 
@@ -108,7 +180,8 @@ window.iniciarOuRetomar = () => {
       const trecho = ultimoPonto ? calcularDistancia(ultimoPonto.lat, ultimoPonto.lon, lat, lon) : 0;
       const moveu = !ultimoPonto || (trecho >= 1.5 && trecho <= 30);
       if (moveu) {
-        distTotal += trecho; ultimoPonto = posAtual;
+        distTotal += trecho;
+        ultimoPonto = posAtual;
         $("distanciaDisplay").innerText = formatarDistancia(distTotal);
         if ($("kmAtualDisplay")) $("kmAtualDisplay").innerText = formatarKm(obterKmAtual());
       }
@@ -121,19 +194,25 @@ window.iniciarOuRetomar = () => {
 
 window.pausarPercurso = () => {
   if (watchId) navigator.geolocation.clearWatch(watchId);
-  watchId = null; pausado = true; ultimoPonto = null;
+  watchId = null;
+  pausado = true;
+  ultimoPonto = null;
   $("status").innerText = "Pausado (tempo correndo)";
-  $("btnIniciar").disabled = false; $("btnIniciar").innerText = "Retomar";
+  $("btnIniciar").disabled = false;
+  $("btnIniciar").innerText = "Retomar";
   $("btnPausar").disabled = true;
 };
 
 window.finalizarPercurso = () => {
   if (watchId) navigator.geolocation.clearWatch(watchId);
   if (timerId) clearInterval(timerId);
-  watchId = timerId = ultimoPonto = null; pausado = false;
+  watchId = timerId = ultimoPonto = null;
+  pausado = false;
   $("status").innerText = "Finalizado";
-  $("btnIniciar").disabled = false; $("btnIniciar").innerText = "Iniciar";
-  $("btnPausar").disabled = true; $("btnFinalizar").disabled = true;
+  $("btnIniciar").disabled = false;
+  $("btnIniciar").innerText = "Iniciar";
+  $("btnPausar").disabled = true;
+  $("btnFinalizar").disabled = true;
   if ($("kmInicial")) $("kmInicial").disabled = false;
   if ($("sentidoVia")) $("sentidoVia").disabled = false;
 };
@@ -148,12 +227,14 @@ function iniciarEscutaBanco() {
     const sel = $("selectCodigo"), val = sel.value;
     sel.innerHTML = `<option value="">-- Escolha um código (${catalogoCache.length}) --</option>` +
       catalogoCache.map(i => `<option value="${i.id}">${i.codigo} - ${i.descricao.slice(0, 40)}...</option>`).join("");
-    sel.value = val; mostrarPreviaDescricao();
+    sel.value = val;
+    mostrarPreviaDescricao();
   });
 
   unsubOcor = onSnapshot(query(ocorrenciasCol, orderBy("criadoEm", "desc")), (snap) => {
     ocorrenciasCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderizarListaSinais(); atualizarPinosNoMapa(ocorrenciasCache);
+    renderizarListaSinais();
+    atualizarPinosNoMapa(ocorrenciasCache);
     if (posAtual) verificarProximidadePontos(posAtual, ocorrenciasCache, true);
   });
 }
@@ -165,22 +246,34 @@ window.salvarSinalNoBanco = async () => {
   const kmRegistro = formatarKm(obterKmAtual());
   try {
     await addDoc(ocorrenciasCol, {
-      codigo: itemCat.codigo, descricaoAcao: itemCat.descricao, observacaoLocal: $("obsLocal").value.trim(),
-      kmVia: kmRegistro, lat: posAtual.lat, lon: posAtual.lon, distanciaNoMomento: formatarDistancia(distTotal),
-      status: "PENDENTE", registradoPor: nomeUsuario, dataRegistro: new Date().toLocaleString("pt-BR"),
-      criadoEm: serverTimestamp(), corrigidoEm: null, corrigidoPor: null
+      codigo: itemCat.codigo,
+      descricaoAcao: itemCat.descricao,
+      observacaoLocal: $("obsLocal").value.trim(),
+      kmVia: kmRegistro,
+      lat: posAtual.lat,
+      lon: posAtual.lon,
+      distanciaNoMomento: formatarDistancia(distTotal),
+      status: "PENDENTE",
+      registradoPor: nomeUsuario,
+      dataRegistro: new Date().toLocaleString("pt-BR"),
+      criadoEm: serverTimestamp(),
+      corrigidoEm: null,
+      corrigidoPor: null
     });
     $("obsLocal").value = "";
     alert(`Ocorrência "${itemCat.codigo}" registrada no ${kmRegistro}!`);
-  } catch (e) { alert("Erro ao salvar: " + e.message); }
-};
-
-window.marcarComoCorrigido = async (id, codigo) => {
-  if (confirm(`Confirmar conclusão para "${codigo}"?`)) {
-    await updateDoc(doc(db, "ocorrencias_gps", id), { status: "CORRIGIDO", corrigidoEm: new Date().toLocaleString("pt-BR"), corrigidoPor: nomeUsuario });
+  } catch (e) {
+    alert("Erro ao salvar: " + e.message);
   }
 };
-
+window.marcarComoCorrigido = async (id, codigo) => {
+  if (confirm(`Confirmar conclusão para "${codigo}"?`)) {
+    await updateDoc(doc(db, "ocorrencias_gps", id), {
+      status: "CORRIGIDO",
+      corrigidoEm: new Date().toLocaleString("pt-BR"),
+      corrigidoPor: nomeUsuario
+    });
+  }}
 window.renderizarListaSinais = () => {
   const filtro = $("filtroStatus").value;
   const busca = $("buscaCodigo").value.trim().toUpperCase();
@@ -191,7 +284,7 @@ window.renderizarListaSinais = () => {
 
   $("listaSinais").innerHTML = filtrados.length ? filtrados.map(i => {
     const ok = i.status === "CORRIGIDO";
-    const urlMaps = `https://google.com{i.lat},${i.lon}`;
+    const urlMaps = "https://google.com" + i.lat + "," + i.lon;
     return `<div class="card-sinal ${ok ? "corrigido" : "pendente"}">
       <div class="card-header">
         <strong>${i.codigo} ${i.kmVia ? `(${i.kmVia})` : ""}</strong>
@@ -216,7 +309,7 @@ window.exportarCSV = () => {
   const linhas = ocorrenciasCache.map(i => [
     i.codigo, i.kmVia || "", i.descricaoAcao, i.observacaoLocal || "", i.status, i.lat.toFixed(6), i.lon.toFixed(6),
     i.distanciaNoMomento, i.dataRegistro || "", i.registradoPor || "", i.corrigidoEm || "", i.corrigidoPor || "",
-    `https://google.com{i.lat},${i.lon}`
+    "https://google.com" + i.lat + "," + i.lon
   ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"));
 
   const blob = new Blob(["\uFEFF" + [cab.join(";"), ...linhas].join("\n")], { type: "text/csv;charset=utf-8;" });

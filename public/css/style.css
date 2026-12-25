@@ -1,5 +1,5 @@
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-body { background: #f0f2f5; color: #1c1e21; padding: 12px; max-width: 680px; margin: 0 auto; }
+body { background: #527dbe; color: #1c1e21; padding: 12px; max-width: 680px; margin: 0 auto; }
 
 /* CARDS E TEXTOS */
 .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
@@ -18,6 +18,7 @@ button { border: none; border-radius: 7px; padding: 11px 14px; font-size: .95rem
 button:active { opacity: .8; }
 button:disabled { background: #b0b8c1; cursor: not-allowed; }
 .btn-full { width: 100%; }
+
 .btn-verde { background: #198754; }
 .btn-ciano { background: #0dcaf0; color: #000; }
 .btn-sair { background: #dc3545; padding: 6px 12px; font-size: .85rem; }
@@ -26,7 +27,7 @@ button:disabled { background: #b0b8c1; cursor: not-allowed; }
 .btn-excluir { background: #dc3545; padding: 6px 10px; font-size: .8rem; }
 
 /* LOGIN E TOPO */
-.login-box { max-width: 400px; margin: 50px auto; }
+.login-box { max-width: 400px; margin: 50px; color: #2d455e; }
 .erro-login { color: #dc3545; font-size: .88rem; margin-top: 8px; font-weight: 600; }
 .barra-topo { display: flex; justify-content: space-between; align-items: center; background: #0d1b2a; color: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: .92rem; }
 

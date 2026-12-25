@@ -1,15 +1,31 @@
+
 {
   "hosting": {
-    "site": "ronda-de-trecho-f7c2a",
-    "public": "public",
-    "rewrites": [
+    "public": "dist", 
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
       {
-        "source": "/api/**",
-        "destination": "https://ronda-de-trecho-f7c2a.web.app//**"
+        "source": "**/*.@(css|js)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
       }
     ]
   }
 }
+
+  
+
+
+
+
 
 
 
